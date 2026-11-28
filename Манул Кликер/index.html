@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>МАНУЛ: КЛИКЕР</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Russo+One&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   МАНУЛ: КЛИКЕР — стили
+   ========================================================= */
+:root{
+  --cream:#fff7ea; --cream2:#fbe9cf; --brown:#4a3022; --brown2:#7a5238;
+  --orange:#ff8a3d; --orange2:#f26a1b; --green:#69b552; --green2:#4b9638;
+  --gold:#ffc83d; --purple:#7b5cff; --red:#ff4d5e; --line:#efd6b0;
+  --shadow:0 5px 0 rgba(74,48,34,.16),0 10px 22px rgba(74,48,34,.14);
+  --title:'Russo One','Rubik',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Rubik',system-ui,'Segoe UI',sans-serif;color:var(--brown);background:#2b1b12;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:none}
+#app{display:grid;grid-template-columns:1fr 450px;height:100vh;height:100dvh}
+
+/* ---------- Сцена ---------- */
+#scene{position:relative;overflow:hidden;isolation:isolate}
+#sky,.sky,#stars{position:absolute;inset:0}
+.sky{opacity:0;transition:opacity 3s ease}
+.sky.on{opacity:1}
+.s0{background:linear-gradient(#9fd8f5,#d9f0fb 55%,#fde6c2)}
+.s1{background:linear-gradient(#5fb8f0,#bfe7ff 60%,#fff0cf)}
+.s2{background:linear-gradient(#78a9e3,#ffd99a 65%,#ffc07a)}
+.s3{background:linear-gradient(#5262b8,#ff9478 58%,#ffd07a)}
+.s4{background:linear-gradient(#141d4d,#5d3f92 55%,#ff8466)}
+.s5{background:linear-gradient(#040214,#1a0f45 50%,#47217a)}
+#stars{opacity:0;transition:opacity 3s;background-image:
+  radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 80px,#fff,transparent),
+  radial-gradient(2px 2px at 160px 20px,#fff8d0,transparent),radial-gradient(1px 1px at 220px 120px,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 60px 150px,#cfe0ff,transparent),radial-gradient(1px 1px at 260px 60px,#fff,transparent);
+  background-size:300px 180px;animation:twinkleBg 4s ease-in-out infinite alternate}
+.stage-4 #stars{opacity:.7}.stage-5 #stars{opacity:1}
+@keyframes twinkleBg{to{filter:brightness(1.6)}}
+#sun{position:absolute;top:27%;left:7%;width:72px;height:72px;border-radius:50%;z-index:2;cursor:pointer;
+  background:radial-gradient(circle at 40% 40%,#fffbe0,#ffd84a 55%,#ffb52e);box-shadow:0 0 40px #ffd84a,0 0 110px rgba(255,190,70,.55);
+  transition:background 3s,box-shadow 3s,transform .2s;animation:sunPulse 5s ease-in-out infinite}
+#sun:active{transform:scale(.9)}
+#sun.wob{animation:wob .4s}
+.stage-4 #sun,.stage-5 #sun{background:radial-gradient(circle at 40% 40%,#fff,#e4e9ff 60%,#b9c3ef);box-shadow:0 0 40px #cdd6ff,0 0 100px rgba(180,190,255,.5)}
+@keyframes sunPulse{50%{box-shadow:0 0 55px #ffd84a,0 0 140px rgba(255,190,70,.7)}}
+@keyframes wob{30%{transform:scale(1.25) rotate(15deg)}60%{transform:scale(.9) rotate(-10deg)}}
+.cloud{position:absolute;background:#fff;border-radius:60px;opacity:.85;height:34px;z-index:1;pointer-events:none;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:180%;left:12%;bottom:20%}.cloud::after{width:40%;height:140%;right:12%;bottom:25%}
+.c1{width:130px;top:14%;animation-duration:70s;animation-delay:-20s}.c2{width:90px;top:34%;animation-duration:95s;animation-delay:-60s;opacity:.6}.c3{width:160px;top:8%;animation-duration:120s;animation-delay:-5s;opacity:.7}
+.stage-4 .cloud,.stage-5 .cloud{opacity:.15}
+@keyframes drift{from{left:-200px}to{left:110%}}
+#land{position:absolute;bottom:0;left:0;width:100%;height:40%;z-index:1;transition:filter 3s}
+.stage-3 #land{filter:saturate(1.1) sepia(.2)}
+.stage-4 #land{filter:brightness(.6) saturate(.8) hue-rotate(-10deg)}
+.stage-5 #land{filter:brightness(.4) hue-rotate(190deg) saturate(1.3)}
+#scene.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;flex-direction:column;align-items:center;padding:14px 16px 0;pointer-events:none}
+.logo{font-family:var(--title);font-size:22px;letter-spacing:2px;color:#fff;text-shadow:0 3px 0 var(--orange2),0 5px 12px rgba(0,0,0,.25)}
+.logo span{color:var(--gold)}
+#titleBadge{margin-top:4px;background:linear-gradient(90deg,#ffcf3d,#ff8a3d,#c45cff);color:#fff;font-weight:700;font-size:12px;padding:3px 12px;border-radius:20px;box-shadow:0 0 18px rgba(255,200,60,.8)}
+.counter{margin-top:6px;background:rgba(255,247,234,.93);border:4px solid #fff;border-radius:24px;padding:6px 26px 4px;box-shadow:var(--shadow);text-align:center;min-width:240px}
+#count{display:block;font-family:var(--title);font-size:40px;line-height:1.05;color:var(--orange2);text-shadow:0 2px 0 #ffd9b0}
+.counter small{font-weight:700;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--brown2)}
+.rates{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.rates span{background:rgba(74,48,34,.72);color:#fff;font-size:13px;padding:4px 12px;border-radius:20px;backdrop-filter:blur(4px)}
+.rates b{color:var(--gold)}
+.chapter{margin-top:8px;width:min(340px,80%);text-align:center}
+.ch-label{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);margin-bottom:3px}
+.bar{height:8px;background:rgba(74,48,34,.15);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--gold));border-radius:10px;transition:width .25s}
+.bar.big{height:10px;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.7)}
+#buffs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.buff{background:linear-gradient(90deg,#ffcf3d,#ff8a3d);color:#fff;font-weight:700;font-size:12px;padding:3px 10px;border-radius:14px;box-shadow:0 0 14px rgba(255,180,50,.8);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.round-btn{position:absolute;top:14px;right:14px;z-index:11;width:44px;height:44px;border-radius:50%;background:rgba(255,247,234,.92);font-size:20px;box-shadow:var(--shadow);transition:transform .15s}
+.round-btn:active{transform:scale(.9)}
+
+/* ---------- Манул ---------- */
+#manulWrap{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:min(52vh,40vw,470px);z-index:5;isolation:isolate}
+#manulFloat{animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes breathe{50%{transform:scale(1.012,.988)}}
+#manulBtn{cursor:pointer;touch-action:manipulation;transform-origin:50% 90%}
+#manulBtn.squish{animation:squish .22s ease-out}
+@keyframes squish{0%{transform:scale(1)}35%{transform:scale(1.07,.9)}70%{transform:scale(.96,1.05)}100%{transform:scale(1)}}
+.manul-svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 14px 10px rgba(60,35,20,.28))}
+.manul-svg .acc{display:none}
+.acc-glasses .g-glasses,.acc-gold .g-gold,.acc-ice .g-ice,.acc-king .g-king,.acc-cosmic .g-cosmic,.acc-legend .g-legend{display:inline}
+.manul-svg .lid{transform:translateY(-27px);transition:transform .12s ease}
+.manul-svg.surprised .lid{transform:translateY(-54px)}
+.manul-svg.blink .lid{transform:translateY(20px);transition-duration:.07s}
+.manul-svg .happyEyes,.manul-svg .mouthOpen{display:none}
+.manul-svg.happy .eye{display:none}.manul-svg.happy .happyEyes{display:inline}
+.manul-svg.surprised .mouthOpen,.manul-svg.happy .mouthOpen{display:inline}
+.manul-svg .pupil{transition:transform .12s}
+.manul-svg .tail{transform-box:view-box;transform-origin:300px 380px;animation:tailSwish 3.6s ease-in-out infinite}
+@keyframes tailSwish{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+.manul-svg .ear{transform-box:fill-box;transform-origin:70% 90%}
+.manul-svg.twitch .ear{animation:twitch .45s}
+@keyframes twitch{30%{transform:rotate(-14deg)}60%{transform:rotate(8deg)}}
+.manul-svg .head{transform-box:view-box;transform-origin:200px 260px;transition:transform .12s}
+.manul-svg.surprised .head{transform:translateY(-5px) rotate(-1.5deg)}
+.manul-svg .tw{transform-box:fill-box;transform-origin:center;animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{0%,100%{transform:scale(.3);opacity:.3}50%{transform:scale(1.15);opacity:1}}
+.manul-svg .tw2{animation:tw2 2.2s ease-in-out infinite}
+@keyframes tw2{50%{opacity:.15}}
+.manul-svg .ringdash{animation:dash 4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-88}}
+.acc-gold.manul-svg{filter:drop-shadow(0 0 14px rgba(255,200,60,.8)) drop-shadow(0 12px 8px rgba(60,35,20,.25))}
+.acc-ice.manul-svg{filter:drop-shadow(0 0 16px rgba(140,230,255,.9))}
+.acc-rainbow.manul-svg{animation:hue 4s linear infinite}
+@keyframes hue{from{filter:hue-rotate(0) saturate(1.4) drop-shadow(0 0 12px #f6f)}to{filter:hue-rotate(360deg) saturate(1.4) drop-shadow(0 0 12px #f6f)}}
+.acc-cosmic.manul-svg{filter:drop-shadow(0 0 20px rgba(125,249,255,.6)) drop-shadow(0 0 40px rgba(150,90,255,.6))}
+.acc-ghost.manul-svg{opacity:.8;filter:drop-shadow(0 0 22px rgba(190,255,250,.95))}
+#manulFloat.ghost{animation:ghostFloat 3s ease-in-out infinite}
+@keyframes ghostFloat{50%{transform:translateY(-16px)}}
+.acc-legend.manul-svg{animation:legendGlow 2.5s ease-in-out infinite}
+@keyframes legendGlow{0%,100%{filter:drop-shadow(0 0 18px rgba(255,210,80,.9)) drop-shadow(0 0 40px rgba(160,90,255,.7))}50%{filter:drop-shadow(0 0 30px rgba(255,230,120,1)) drop-shadow(0 0 70px rgba(120,220,255,.8))}}
+#aura{position:absolute;inset:-18%;z-index:-1;border-radius:50%;opacity:0;transition:opacity .6s;pointer-events:none}
+#aura.on{opacity:1}
+#aura.gold{background:repeating-conic-gradient(rgba(255,215,80,.55) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:spin 18s linear infinite}
+#aura.rainbow{background:conic-gradient(#ff5f6d,#ffc371,#fff36b,#6bff8f,#6bd4ff,#a46bff,#ff5f6d);-webkit-mask:radial-gradient(circle,#000 20%,transparent 66%);mask:radial-gradient(circle,#000 20%,transparent 66%);animation:spin 8s linear infinite;opacity:.6}
+#aura.cosmic{background:radial-gradient(circle,rgba(150,100,255,.6),rgba(60,200,255,.25) 45%,transparent 68%);animation:pulse 3s infinite}
+#aura.ice{background:radial-gradient(circle,rgba(180,240,255,.7),transparent 65%)}
+#aura.legend{background:repeating-conic-gradient(rgba(255,220,100,.6) 0 8deg,rgba(160,100,255,.35) 8deg 16deg,transparent 16deg 24deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bubble{position:absolute;left:62%;top:-4%;z-index:6;background:#fff;color:var(--brown);font-weight:700;font-size:14px;padding:9px 14px;border-radius:18px;box-shadow:var(--shadow);max-width:220px;opacity:0;transform:scale(.6) translateY(10px);transform-origin:0 100%;transition:all .25s cubic-bezier(.3,1.6,.6,1);pointer-events:none}
+#bubble::after{content:'';position:absolute;left:14px;bottom:-9px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble.on{opacity:1;transform:none}
+#combo{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:62%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#combo.on{opacity:1}
+#combo .bar{height:10px;background:rgba(0,0,0,.25);border:2px solid #fff}
+#combo .bar i{background:linear-gradient(90deg,#ff5fa2,#ffb13d,#fff36b);transition:width .1s}
+#comboTxt{display:inline-block;margin-top:2px;font-family:var(--title);font-size:15px;color:#fff;text-shadow:0 2px 0 #e0457a,0 0 8px rgba(255,80,150,.6)}
+
+/* ---------- Звери на сцене ---------- */
+#stage{position:absolute;inset:0;z-index:3;pointer-events:none}
+.sp{position:absolute;width:var(--w,84px)}
+.sp svg{width:100%;height:auto;display:block;filter:drop-shadow(0 5px 3px rgba(0,0,0,.2))}
+.sp .cnt{position:absolute;right:-6px;top:-6px;background:var(--orange2);color:#fff;font-weight:700;font-size:11px;border-radius:10px;padding:1px 6px;border:2px solid #fff}
+.sp.appear{animation:appear .6s cubic-bezier(.3,1.7,.6,1)}
+@keyframes appear{from{transform:scale(0)}}
+.sp-pigeon{top:30%;--w:74px;animation:flyAcross 18s linear infinite}
+.sp-pigeon svg{animation:bob .5s ease-in-out infinite alternate}
+@keyframes flyAcross{0%{left:-14%;transform:scaleX(1)}49.9%{left:104%;transform:scaleX(1)}50%{left:104%;transform:scaleX(-1)}99.9%{left:-14%;transform:scaleX(-1)}100%{left:-14%;transform:scaleX(1)}}
+@keyframes bob{to{transform:translateY(-8px)}}
+.sp-chinchilla{bottom:12%;left:4%;--w:70px}.sp-chinchilla svg{animation:hop 1.4s ease-in-out infinite}
+@keyframes hop{0%,60%,100%{transform:translateY(0) scale(1,1)}70%{transform:translateY(0) scale(1.1,.9)}82%{transform:translateY(-26px) scale(.95,1.05)}}
+.sp-raccoon{bottom:9%;right:3%;--w:80px}.sp-raccoon svg{animation:wash .6s ease-in-out infinite alternate}
+@keyframes wash{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.sp-fox{bottom:30%;left:2%;--w:78px}.sp-fox svg{animation:sway 2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(5deg) translateX(4px)}}
+.sp-owl{top:44%;right:3%;--w:66px}.sp-owl svg{animation:tilt 4s ease-in-out infinite}
+@keyframes tilt{0%,40%,100%{transform:rotate(0)}50%,70%{transform:rotate(-14deg)}80%{transform:rotate(10deg)}}
+.sp-capybara{bottom:7%;left:17%;--w:100px}.sp-capybara svg{animation:chill 3s ease-in-out infinite}
+@keyframes chill{50%{transform:translateY(-4px) rotate(-2deg)}}
+.sp-suslik{--w:70px;overflow:hidden;height:calc(var(--w)*1.05)}
+.sp-suslik svg{transform:translateY(62%);transition:transform .25s cubic-bezier(.3,1.6,.6,1)}
+.sp-suslik.pop svg{transform:translateY(0)}
+.sp-suslik .scr{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-family:var(--title);color:#fff;font-size:14px;white-space:nowrap;text-shadow:0 2px 0 #c0392b;opacity:0}
+.sp-suslik-wrap{position:absolute;bottom:9%;right:19%}
+.sp-suslik-wrap .scr{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-family:var(--title);color:#fff;font-size:15px;white-space:nowrap;text-shadow:0 2px 0 #c0392b,0 0 6px #c0392b;opacity:0;transition:opacity .2s}
+.sp-suslik-wrap.pop .scr{opacity:1;animation:shakeTxt .1s infinite}
+@keyframes shakeTxt{50%{transform:translateX(-48%) rotate(3deg)}}
+
+/* ---------- Золотой клубок ---------- */
+.yarn{position:absolute;width:64px;height:64px;z-index:8;cursor:pointer;animation:yarnIn .6s cubic-bezier(.3,1.7,.6,1),yarnBob 1.6s ease-in-out .6s infinite;filter:drop-shadow(0 0 14px rgba(255,210,60,.95))}
+.yarn svg{width:100%;height:100%;animation:spin 4s linear infinite}
+.yarn.out{transition:opacity .6s,transform .6s;opacity:0;transform:scale(.3)}
+@keyframes yarnIn{from{transform:scale(0) rotate(-180deg)}}
+@keyframes yarnBob{50%{transform:translateY(-12px)}}
+
+/* ---------- Сюжет и тикер ---------- */
+#story{position:absolute;left:50%;bottom:52px;z-index:12;width:min(520px,92%);transform:translate(-50%,150%);opacity:0;transition:all .5s cubic-bezier(.3,1.3,.6,1);
+  background:linear-gradient(#fff8e6,#f8e4bf);border:3px solid #d9b27a;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}
+#story.on{transform:translate(-50%,0);opacity:1}
+.st-title{font-family:var(--title);color:var(--orange2);font-size:16px;margin-bottom:4px}
+.st-text{font-size:14px;line-height:1.4}
+.st-hint{font-size:11px;opacity:.6;margin-top:4px;text-align:right}
+#ticker{position:absolute;left:0;right:0;bottom:0;z-index:11;height:36px;display:flex;align-items:center;background:rgba(40,24,14,.78);color:#ffe9c6;font-size:13px;backdrop-filter:blur(4px)}
+#ticker b{flex:none;background:var(--orange2);color:#fff;height:100%;display:flex;align-items:center;padding:0 12px;font-size:12px;letter-spacing:1px}
+.tk{flex:1;overflow:hidden;white-space:nowrap}
+#tkText{display:inline-block;padding-left:100%;animation:marquee 14s linear forwards}
+@keyframes marquee{to{transform:translateX(-100%)}}
+
+/* ---------- Эффекты ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:500;overflow:hidden}
+.fnum{position:absolute;font-family:var(--title);font-size:24px;color:#fff;text-shadow:0 2px 0 var(--orange2),0 0 10px rgba(255,140,60,.7);animation:fnum 1s ease-out forwards;white-space:nowrap}
+.fnum.crit{font-size:36px;color:#fff36b;text-shadow:0 3px 0 #d6232f,0 0 16px #ff3b3b}
+.fnum.gold{color:#fff4b0;text-shadow:0 2px 0 #c58a00,0 0 14px #ffd23f}
+@keyframes fnum{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}15%{transform:translate(-50%,-90%) scale(1.15);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-330%) scale(.9);opacity:0}}
+.bit{position:absolute;width:9px;height:9px;border-radius:50%;animation:bit .75s ease-out forwards}
+@keyframes bit{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.amb{position:absolute;font-size:18px;animation:amb 2.6s ease-out forwards;text-shadow:0 0 8px currentColor}
+@keyframes amb{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-110px) scale(1.1) rotate(90deg)}}
+
+/* ---------- Панель ---------- */
+#panel{background:var(--cream);background-image:radial-gradient(#f3dfbf 1.2px,transparent 1.2px);background-size:18px 18px;display:flex;flex-direction:column;min-height:0;border-left:5px solid #e8c48f;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:8px;background:linear-gradient(#f7d8a8,#f1c98e);flex:none}
+.tab{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:8px 7px;border-radius:12px;background:rgba(255,255,255,.55);color:var(--brown);font-weight:700;font-size:12.5px;transition:all .15s;white-space:nowrap}
+.tab:hover{background:#fff}
+.tab.on{background:var(--orange2);color:#fff;box-shadow:0 4px 0 #b84a0c}
+.tab .dot{position:absolute;top:3px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid #fff;display:none}
+.tab.has .dot{display:block}
+.page{display:none;flex:1;overflow-y:auto;padding:14px;min-height:0}
+.page.on{display:block;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}
+.page h2{font-family:var(--title);font-size:20px;color:var(--brown);margin-bottom:2px}
+.page .sub{font-size:12.5px;color:var(--brown2);margin-bottom:12px}
+.card{position:relative;display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:10px;box-shadow:0 4px 0 #ecd3ad;transition:transform .12s,border-color .2s,opacity .2s;cursor:pointer}
+.card:hover{transform:translateY(-2px)}
+.card:active{transform:translateY(2px);box-shadow:0 1px 0 #ecd3ad}
+.card.afford{border-color:var(--green);box-shadow:0 4px 0 #a9d79a}
+.card.poor{opacity:.78}
+.card.maxed{border-color:var(--gold);background:#fffbea;cursor:default}
+.card.bought{animation:bought .4s}
+@keyframes bought{40%{transform:scale(1.04);background:#efffe6}}
+.card.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.c-icon{flex:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(#fff3dc,#fbe0b5);display:flex;align-items:center;justify-content:center;font-size:30px}
+.c-icon svg{width:52px;height:52px}
+.c-body{flex:1;min-width:0}
+.c-title{font-weight:700;font-size:15px}
+.lvl{display:inline-block;white-space:nowrap;font-size:11px;background:var(--cream2);padding:1px 7px;border-radius:8px;color:var(--brown2);margin-left:4px;vertical-align:2px}
+.c-desc{font-size:12px;color:var(--brown2);line-height:1.3;margin:2px 0 4px}
+.c-eff{font-size:11.5px;margin-bottom:5px;color:var(--green2);font-weight:500}
+.c-eff em{color:var(--brown2);font-style:normal;opacity:.8}
+.c-cost{flex:none;text-align:right;min-width:74px}
+.c-cost b{display:block;font-family:var(--title);font-size:16px;color:var(--orange2)}
+.c-cost small{font-size:10px;color:var(--brown2)}
+.card.afford .c-cost b{color:var(--green2)}
+.c-count{position:absolute;left:6px;top:6px;background:var(--orange2);color:#fff;font-weight:900;font-size:12px;border-radius:10px;padding:0 7px;border:2px solid #fff}
+.card.mystery .c-icon svg{filter:brightness(0) opacity(.35)}
+.buymode{display:flex;gap:6px;margin-bottom:12px}
+.buymode button{flex:1;padding:8px;border-radius:12px;background:#fff;border:3px solid var(--line);font-weight:700;color:var(--brown)}
+.buymode button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.skin{background:#fff;border:3px solid var(--line);border-radius:18px;padding:8px;text-align:center;box-shadow:0 4px 0 #ecd3ad;cursor:pointer;transition:transform .12s;display:flex;flex-direction:column}
+.skin:hover{transform:translateY(-2px)}
+.skin.eq{border-color:var(--orange2);box-shadow:0 4px 0 #f3a56c,0 0 0 4px rgba(255,138,61,.2)}
+.skin .pv{height:112px;border-radius:12px;background:radial-gradient(circle,#fff4dc,#f6dcb0);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px}
+.skin .pv svg{width:108px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2))}
+.skin.locked .pv svg{filter:brightness(0) opacity(.25)}
+.skin .nm{font-weight:700;font-size:13px}
+.skin .ds{font-size:11px;color:var(--brown2);line-height:1.25;margin:3px 0 6px;flex:1}
+.sbtn{display:block;width:100%;padding:7px;border-radius:12px;font-weight:700;font-size:12.5px;background:var(--cream2);color:var(--brown)}
+.sbtn.buy{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green2)}
+.sbtn.eq{background:var(--orange2);color:#fff}
+.sbtn.poor{background:#eee;color:#999}
+.ach{background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.ach .ai{font-size:30px}
+.ach .an{font-weight:700;font-size:12.5px;margin-top:2px}
+.ach .ad{font-size:11px;color:var(--brown2);margin-top:2px;line-height:1.25}
+.ach.locked{opacity:.5}.ach.locked .ai{filter:grayscale(1)}
+.ach.got{border-color:var(--gold);background:linear-gradient(#fffbe8,#fff)}
+.info-box{background:#fff;border:3px dashed var(--line);border-radius:16px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.45}
+.chap{background:linear-gradient(#fff8e6,#f9e8c9);border:3px solid #e4c48f;border-radius:16px;padding:12px;margin-bottom:10px}
+.chap h3{font-family:var(--title);font-size:15px;color:var(--orange2);margin-bottom:4px}
+.chap p{font-size:13px;line-height:1.45}
+.chap.next{background:#fff;border-style:dashed;opacity:.8}
+.btn{display:inline-block;padding:11px 18px;border-radius:14px;font-weight:700;font-size:14px;background:var(--orange2);color:#fff;box-shadow:0 4px 0 #b84a0c;transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b84a0c}
+.btn.red{background:var(--red);box-shadow:0 4px 0 #b3283a}
+.btn.gray{background:#c9b8a5;box-shadow:0 4px 0 #9a8875}
+.btn.green{background:var(--green);box-shadow:0 4px 0 var(--green2)}
+.btn.gold{background:linear-gradient(90deg,#ffcf3d,#ff8a3d);box-shadow:0 4px 0 #b86a0c,0 0 30px rgba(255,200,60,.6)}
+.set-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:3px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;font-weight:500;gap:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 10px}
+.stat small{display:block;font-size:11px;color:var(--brown2)}
+.stat b{font-family:var(--title);font-size:15px;color:var(--orange2)}
+
+/* ---------- Тосты и модалки ---------- */
+#toasts{position:fixed;top:64px;right:18px;z-index:900;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(380px,92vw)}
+@media (max-width:900px){
+  #toasts{top:auto;bottom:calc(44% + 40px);right:auto;left:50%;transform:translateX(-50%);width:min(340px,90vw)}
+  .toast{padding:6px 10px;gap:8px}.t-icon{font-size:24px}.t-title{font-size:13px}.t-text{font-size:11px}
+}
+.toast{display:flex;gap:12px;align-items:center;width:100%;background:#fff;border:3px solid var(--line);border-radius:18px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:toastIn .5s cubic-bezier(.3,1.6,.6,1);position:relative;overflow:hidden}
+.toast.out{animation:toastOut .5s forwards}
+.toast.ach{border-color:var(--gold);background:linear-gradient(110deg,#fff8dc 30%,#fff 45%,#fff8dc 60%);background-size:300% 100%;animation:toastIn .5s cubic-bezier(.3,1.6,.6,1),shine 2s linear infinite}
+.toast.skin{border-color:var(--purple)}
+.toast.gold{border-color:#ffb800;background:#fffbe3}
+@keyframes shine{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes toastIn{from{transform:translateY(-60px) scale(.8);opacity:0}}
+@keyframes toastOut{to{transform:translateY(-40px);opacity:0}}
+.t-icon{font-size:32px;flex:none}
+.t-label{font-size:10px;font-weight:900;letter-spacing:2px;color:#d98a00}
+.t-title{font-weight:700;font-size:15px}
+.t-text{font-size:12.5px;color:var(--brown2)}
+#modal{position:fixed;inset:0;z-index:950;background:rgba(30,18,10,.6);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+#modal.on{display:flex}
+.m-box{background:var(--cream);border:4px solid #e8c48f;border-radius:24px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:toastIn .4s cubic-bezier(.3,1.6,.6,1)}
+.m-title{font-family:var(--title);font-size:22px;color:var(--orange2);margin-bottom:10px}
+.m-body{font-size:15px;line-height:1.5;margin-bottom:16px}
+.m-body b{color:var(--orange2)}
+.m-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- Финал ---------- */
+#finale{position:fixed;inset:0;z-index:1000;display:none;overflow:hidden;color:#fff;text-align:center}
+#finale.on{display:block}
+.f-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#2a1466,#0b0526 60%,#000);opacity:0;transition:opacity 2.5s}
+#finale.on .f-bg{opacity:1}
+.f-starsbg{position:absolute;inset:-50%;opacity:0;transition:opacity 4s;background-image:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 120px 90px,#fff,transparent),radial-gradient(2px 2px at 200px 160px,#ffe9a0,transparent),radial-gradient(1px 1px at 260px 30px,#cfe0ff,transparent),radial-gradient(1.5px 1.5px at 80px 200px,#fff,transparent);background-size:280px 230px;animation:spin 200s linear infinite}
+#finale.p1 .f-starsbg{opacity:1}
+#fw{position:absolute;inset:0;width:100%;height:100%}
+.f-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.f-flash.go{animation:flash 1.6s ease-out}
+@keyframes flash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+.f-intro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90%;font-family:var(--title);font-size:clamp(20px,3.5vw,34px);opacity:0;transition:opacity 1s;text-shadow:0 0 20px rgba(160,120,255,.9)}
+.f-intro.on{opacity:1}
+.f-main{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:8px;overflow-y:auto}
+.f-title{font-family:var(--title);font-size:clamp(20px,3.6vw,40px);line-height:1.15;background:linear-gradient(90deg,#ffe27a,#ff9f4a,#ff6bd5,#7df9ff,#ffe27a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleShine 4s linear infinite;opacity:0;transform:scale(.6);transition:all 1.2s cubic-bezier(.3,1.5,.6,1);filter:drop-shadow(0 0 14px rgba(255,200,100,.6))}
+#finale.p3 .f-title{opacity:1;transform:none}
+@keyframes titleShine{to{background-position:-300% 0}}
+.f-stage{position:relative;width:min(48vh,72vw);aspect-ratio:1;flex:none}
+.f-rays{position:absolute;inset:-25%;background:repeating-conic-gradient(rgba(255,220,120,.35) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%);animation:spin 20s linear infinite;opacity:0;transition:opacity 2s}
+.f-halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,180,.55),rgba(140,90,255,.3) 50%,transparent 70%);opacity:0;transition:opacity 2s;animation:pulse 2.5s infinite}
+#finale.p1 .f-rays,#finale.p1 .f-halo{opacity:1}
+#fManul{position:absolute;inset:16%;transform:scale(0) rotate(-30deg);transition:transform 1.8s cubic-bezier(.3,1.5,.5,1)}
+#finale.p1 #fManul{transform:none}
+#fManul svg{width:100%}
+#fOrbit{position:absolute;inset:0;animation:spin 50s linear infinite}
+.f-slot{position:absolute;left:50%;top:50%;width:17%;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1))}
+.f-rot{animation:spin 50s linear infinite reverse}
+.f-ani{opacity:0;transform:scale(0)}
+#finale.p2 .f-ani{animation:aniIn .8s cubic-bezier(.3,1.7,.6,1) var(--d) forwards}
+.f-ani svg{width:100%;filter:drop-shadow(0 0 10px rgba(255,230,150,.8));animation:bob 1.2s ease-in-out infinite alternate}
+@keyframes aniIn{to{opacity:1;transform:scale(1)}}
+.f-text{max-width:640px;min-height:20px}
+.f-text p{font-size:clamp(13px,1.8vw,17px);line-height:1.5;margin:4px 0;opacity:0;animation:lineIn 1s forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.f-text p.big{font-family:var(--title);font-size:clamp(15px,2.2vw,22px);color:#ffe27a}
+@keyframes lineIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.f-reward{opacity:0;transform:scale(.8);transition:all .8s cubic-bezier(.3,1.6,.6,1);background:rgba(255,255,255,.1);border:2px solid rgba(255,220,120,.7);border-radius:18px;padding:10px 18px;font-size:14px;line-height:1.6;backdrop-filter:blur(4px);pointer-events:none}
+.f-reward b{color:#ffe27a}
+#finale.p5 .f-reward{opacity:1;transform:none}
+#fBtn{opacity:0;pointer-events:none;transition:opacity .8s;margin-top:4px}
+#finale.p5 #fBtn{opacity:1;pointer-events:auto}
+#finale.fadeout{animation:fadeOut 1.2s forwards}
+@keyframes fadeOut{to{opacity:0}}
+
+/* =========================================================
+   ОБНОВЛЕНИЕ: перерождение, ранги, секретные коды
+   ========================================================= */
+.pill-btn{position:absolute;top:66px;right:14px;z-index:11;padding:9px 14px;border-radius:22px;font-weight:900;font-size:13px;color:#fff;letter-spacing:.5px;
+  background:linear-gradient(135deg,#ff5fa2,#a24bff);box-shadow:0 4px 0 #6d2bb3,0 0 18px rgba(200,90,255,.6);animation:giftWiggle 3s ease-in-out infinite}
+.pill-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #6d2bb3}
+@keyframes giftWiggle{0%,84%,100%{transform:rotate(0)}88%{transform:rotate(-8deg) scale(1.08)}93%{transform:rotate(8deg) scale(1.08)}}
+.rates #soulsPill{background:linear-gradient(90deg,#7b2cbf,#c86bff)}
+.rates #soulsPill b{color:#fff}
+.rank-badge{margin-top:4px;font-weight:900;font-size:12px;padding:3px 12px;border-radius:20px;color:#fff;letter-spacing:.5px}
+.rank-badge.rk1{background:linear-gradient(90deg,#5fd17a,#2f9e57);box-shadow:0 0 12px rgba(95,209,122,.7)}
+.rank-badge.rk2{background:linear-gradient(90deg,#ffe066,#f2a900);color:#5a3a00;box-shadow:0 0 16px rgba(255,200,40,.9)}
+.rank-badge.rk3{background:linear-gradient(90deg,#3a1d7a,#2bb6d9);box-shadow:0 0 18px rgba(125,249,255,.8)}
+.rank-badge.rk4{background:linear-gradient(90deg,#fff36b,#ff9d00,#fff36b);background-size:300% 100%;color:#4a2a00;box-shadow:0 0 22px rgba(255,240,120,1);animation:titleShine 2s linear infinite}
+.rank-badge.rk5{background:linear-gradient(90deg,#ff3d00,#ff9a1f,#ff3d00);background-size:300% 100%;box-shadow:0 0 22px rgba(255,90,0,.9);animation:titleShine 1.5s linear infinite}
+.rank-badge.rk6{background:linear-gradient(90deg,#ff5f6d,#ffc371,#fff36b,#6bff8f,#6bd4ff,#a46bff,#ff5f6d);background-size:300% 100%;box-shadow:0 0 26px #fff;animation:titleShine 3s linear infinite;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+#rankRing{position:absolute;left:50%;top:52%;width:112%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s}
+#rankRing[class^="rk"]{opacity:1}
+#rankRing.rk1{box-shadow:inset 0 0 40px 6px rgba(95,209,122,.45),0 0 30px rgba(95,209,122,.35)}
+#rankRing.rk2{border:4px dashed rgba(255,205,60,.85);box-shadow:0 0 40px rgba(255,200,40,.5);animation:spin 20s linear infinite}
+#rankRing.rk3{border:4px dotted rgba(125,249,255,.9);box-shadow:0 0 50px rgba(150,90,255,.6),inset 0 0 40px rgba(125,249,255,.3);animation:spin 14s linear infinite reverse}
+#rankRing.rk4{border:4px solid rgba(255,245,150,.9);box-shadow:0 0 30px #fff36b,0 0 70px rgba(255,200,0,.6),inset 0 0 40px rgba(255,240,120,.5);animation:zap 1.2s steps(2) infinite}
+@keyframes zap{50%{box-shadow:0 0 50px #fff,0 0 100px rgba(255,220,0,.9),inset 0 0 60px rgba(255,255,200,.7)}}
+#rankRing.rk5{background:conic-gradient(rgba(255,60,0,.6),rgba(255,170,30,.15),rgba(255,60,0,.6),rgba(255,200,60,.15),rgba(255,60,0,.6));-webkit-mask:radial-gradient(circle,transparent 54%,#000 58%,transparent 71%);mask:radial-gradient(circle,transparent 54%,#000 58%,transparent 71%);animation:spin 3s linear infinite}
+#rankRing.rk6{background:conic-gradient(#ff5f6d,#ffc371,#fff36b,#6bff8f,#6bd4ff,#a46bff,#ff5f6d);-webkit-mask:radial-gradient(circle,transparent 56%,#000 59%,#000 62%,transparent 64%,transparent 66%,#000 68%,transparent 71%);mask:radial-gradient(circle,transparent 56%,#000 59%,#000 62%,transparent 64%,transparent 66%,#000 68%,transparent 71%);animation:spin 6s linear infinite;filter:drop-shadow(0 0 12px #fff)}
+
+.tab.reb{grid-column:1/-1;background:linear-gradient(90deg,#7b2cbf,#c86bff,#ff8a3d);color:#fff;letter-spacing:1px;box-shadow:0 3px 0 #4d1880}
+.tab.reb:hover{background:linear-gradient(90deg,#8a3ad0,#d47dff,#ff9a52)}
+.tab.reb.on{box-shadow:0 3px 0 #4d1880,inset 0 0 0 3px #fff}
+.tab.reb.ready{animation:rebPulse 1.4s ease-in-out infinite}
+@keyframes rebPulse{50%{box-shadow:0 4px 0 #5a1e9e,0 0 26px rgba(255,120,220,.95)}}
+.reb-hero{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 0,#9b5cff,#3b1670 72%);color:#fff;border-radius:20px;padding:16px;text-align:center;margin-bottom:16px;box-shadow:0 6px 0 #2a0f52,0 10px 30px rgba(80,30,150,.4)}
+.reb-hero::before{content:'';position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(255,255,255,.07) 0 10deg,transparent 10deg 20deg);animation:spin 30s linear infinite}
+.reb-hero>*{position:relative}
+.reb-rank-now{font-family:var(--title);font-size:18px;text-shadow:0 0 12px rgba(255,210,255,.8)}
+.reb-stats{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.reb-stats div{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 14px;min-width:120px}
+.reb-stats small{display:block;font-size:11px;opacity:.85}
+.reb-stats b{font-family:var(--title);font-size:22px;color:#ffe27a}
+.reb-req{font-size:12.5px;margin-bottom:5px}
+.reb-hero .bar.big{border-color:rgba(255,255,255,.6)}
+.reb-hero .bar i{background:linear-gradient(90deg,#ff8a3d,#ff5fa2,#c86bff)}
+.reb-btn{margin-top:12px;width:100%;padding:14px;border-radius:16px;font-family:var(--title);font-size:18px;letter-spacing:1px;color:#fff;background:linear-gradient(90deg,#ff8a3d,#ff5fa2,#a24bff);box-shadow:0 5px 0 #5a1e9e;transition:transform .1s}
+.reb-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #5a1e9e}
+.reb-btn.off{filter:grayscale(.85) brightness(.85);cursor:not-allowed}
+.reb-btn.ready{animation:rebPulse 1.4s infinite}
+.page h2.mt{margin-top:18px}
+.card.soul .c-icon{background:linear-gradient(#efe2ff,#d8bfff)}
+.card.soul .c-cost b{color:#8a3ffc}
+.card.soul.afford{border-color:#a24bff;box-shadow:0 4px 0 #c9a6ff}
+.card.soul.afford .c-cost b{color:#8a3ffc}
+.card.soul .bar i{background:linear-gradient(90deg,#a24bff,#ff5fa2)}
+.rank-row{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px}
+.rank-row .ri{font-size:26px}
+.rank-row b{display:block;font-size:14px}
+.rank-row small{font-size:11.5px;color:var(--brown2)}
+.rank-row.got{border-color:#a24bff;background:linear-gradient(90deg,#f6efff,#fff)}
+.rank-row.lock{opacity:.55;filter:grayscale(.7)}
+.rank-row .rk-at{margin-left:auto;font-weight:900;font-size:12px;color:#8a3ffc;white-space:nowrap}
+
+.m-box.reb{background:linear-gradient(#fbf6ff,#f0e4ff);border-color:#b98cff}
+.m-box.reb .m-title{color:#7b2cbf}
+.reb-ico{font-size:54px;display:inline-block;animation:spin 4s linear infinite}
+.reb-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;text-align:left;font-size:13px}
+.reb-cols>div{background:#fff;border-radius:12px;padding:8px 10px;border:2px solid #eadcff}
+.reb-cols ul{margin:4px 0 0 16px;line-height:1.45}
+.reb-lost b{color:#d6304a}.reb-keep b{color:#2f9e57}
+.reb-gain{font-size:15px}
+.reb-gain b{color:#7b2cbf}
+.reb-rank{margin-top:8px;font-weight:900;color:#7b2cbf}
+.btn.purple{background:linear-gradient(90deg,#a24bff,#ff5fa2);box-shadow:0 4px 0 #5a1e9e}
+.m-box.codes{background:radial-gradient(circle at 50% 0,#4a1d8a,#1b0b38 75%);border-color:#ffd24a;color:#fff;box-shadow:0 0 50px rgba(200,90,255,.6)}
+.m-box.codes .m-title{color:#ffe27a;text-shadow:0 0 14px rgba(255,210,80,.8)}
+.codes-ico{font-size:50px;animation:pulse 1.6s infinite;display:inline-block}
+.codes-sub{font-size:13px;opacity:.85;margin:4px 0 12px}
+.code-input{width:100%;padding:14px;border-radius:14px;border:3px solid #a24bff;background:rgba(255,255,255,.96);font-family:var(--title);font-size:20px;text-align:center;letter-spacing:3px;text-transform:uppercase;color:#3b1670;outline:none;user-select:text;-webkit-user-select:text}
+.code-input:focus{border-color:#ffd24a;box-shadow:0 0 20px rgba(255,210,80,.7)}
+.code-input.shake{animation:nope .35s;border-color:#ff4d5e}
+.code-msg{min-height:22px;margin:8px 0;font-size:13.5px;font-weight:700}
+.code-msg.err{color:#ff8a9a}.code-msg.used{color:#ffd24a}
+.code-go{width:100%;font-size:17px;padding:13px}
+
+#celebrate{position:fixed;inset:0;z-index:980;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(40,15,80,.78),rgba(10,4,25,.94));cursor:pointer;overflow:hidden}
+#celebrate.on{display:flex;animation:fadeIn .4s}
+.cb-rays{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(var(--cb1,rgba(255,220,120,.25)) 0 8deg,transparent 8deg 18deg);animation:spinC 16s linear infinite;-webkit-mask:radial-gradient(circle,#000 8%,transparent 45%);mask:radial-gradient(circle,#000 8%,transparent 45%)}
+@keyframes spinC{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.cb-box{position:relative;text-align:center;color:#fff;padding:20px;max-width:580px;animation:cbIn .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cbIn{from{transform:scale(.3);opacity:0}}
+.cb-icon{font-size:clamp(70px,14vw,120px);line-height:1.1;filter:drop-shadow(0 0 30px var(--cb2,#ffe27a));animation:pulse 1.6s infinite}
+.cb-label{font-weight:900;letter-spacing:3px;font-size:13px;color:var(--cb2,#ffe27a);margin-top:6px}
+.cb-title{font-family:var(--title);font-size:clamp(26px,5vw,48px);line-height:1.1;margin:6px 0;background:linear-gradient(90deg,var(--cb2,#ffe27a),#fff,var(--cb3,#ff9f4a),var(--cb2,#ffe27a));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleShine 3s linear infinite}
+.cb-text{font-size:clamp(14px,2vw,18px);line-height:1.5;opacity:.95}
+.cb-hint{margin-top:16px;font-size:12px;opacity:.6}
+#celebrate.rk1{--cb1:rgba(95,209,122,.25);--cb2:#7dffa0;--cb3:#2f9e57}
+#celebrate.rk2{--cb1:rgba(255,205,60,.3);--cb2:#ffe066;--cb3:#f2a900}
+#celebrate.rk3{--cb1:rgba(125,249,255,.22);--cb2:#7df9ff;--cb3:#a46bff}
+#celebrate.rk4{--cb1:rgba(255,250,170,.3);--cb2:#fff36b;--cb3:#ff9d00}
+#celebrate.rk5{--cb1:rgba(255,90,0,.3);--cb2:#ffb347;--cb3:#ff3d00}
+#celebrate.rk6{--cb1:rgba(255,255,255,.25);--cb2:#ffffff;--cb3:#ff6bd5}
+#celebrate.owner{--cb1:rgba(255,210,74,.3);--cb2:#ffd24a;--cb3:#c86bff}
+
+#rebFx{position:fixed;inset:0;z-index:990;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,#fff 0%,#e7d4ff 30%,#7b2cbf 70%,#1b0b38);pointer-events:none;overflow:hidden}
+#rebFx.on{display:flex;animation:rebFade 2.6s ease forwards}
+@keyframes rebFade{0%{opacity:0}25%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.rr{position:absolute;left:50%;top:50%;border-radius:50%;border:6px solid rgba(255,255,255,.9);transform:translate(-50%,-50%);animation:ring 1.6s ease-out infinite}
+.rr.r2{animation-delay:.3s}.rr.r3{animation-delay:.6s}
+@keyframes ring{from{width:0;height:0;opacity:1}to{width:150vmax;height:150vmax;opacity:0}}
+.rb-text{position:relative;font-family:var(--title);font-size:clamp(30px,6vw,60px);color:#fff;text-shadow:0 0 30px #c86bff,0 4px 0 #5a1e9e;text-align:center;animation:cbIn 1s cubic-bezier(.3,1.6,.5,1)}
+.rb-text small{display:block;font-size:.4em;margin-top:8px;color:#ffe27a}
+
+/* Скин «Легендарный Владелец» */
+.acc-owner .g-owner{display:inline}
+.acc-owner.manul-svg{animation:ownerGlow 2.4s ease-in-out infinite}
+@keyframes ownerGlow{0%,100%{filter:drop-shadow(0 0 18px rgba(255,210,74,.95)) drop-shadow(0 0 40px rgba(180,77,255,.6))}50%{filter:drop-shadow(0 0 26px rgba(200,107,255,1)) drop-shadow(0 0 60px rgba(255,210,74,.8))}}
+.manul-svg .ocrown{transform-box:fill-box;transform-origin:50% 100%;animation:crownBob 2.6s ease-in-out infinite}
+@keyframes crownBob{50%{transform:translateY(-6px) rotate(2deg)}}
+#manulFloat.owner{animation:ownerFloat 4s ease-in-out infinite}
+@keyframes ownerFloat{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-1.5deg)}75%{transform:translateY(-6px) rotate(1.5deg)}}
+#aura.owner{background:repeating-conic-gradient(rgba(255,210,74,.6) 0 9deg,rgba(180,77,255,.45) 9deg 18deg,transparent 18deg 27deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 70%);mask:radial-gradient(circle,#000 22%,transparent 70%);animation:spin 9s linear infinite}
+/* Скин «Лучший друг» */
+.acc-friend .g-friend{display:inline}
+.acc-friend.manul-svg{filter:drop-shadow(0 0 16px rgba(255,140,200,.85)) drop-shadow(0 12px 8px rgba(60,35,20,.2))}
+#aura.friend{background:radial-gradient(circle,rgba(255,150,200,.6),rgba(120,230,220,.35) 45%,transparent 68%);animation:pulse 2s ease-in-out infinite}
+#manulFloat.friend{animation:friendBounce 1.8s ease-in-out infinite}
+@keyframes friendBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.01,.99)}}
+#celebrate.friend{--cb1:rgba(255,140,200,.3);--cb2:#ff9fcb;--cb3:#7fd8ff}
+.cbit{position:absolute;font-size:18px;animation:bit .9s ease-out forwards;text-shadow:0 0 8px currentColor}
+.card.maxed .c-cost b{color:#d99a00}
+@media (max-width:900px){
+  .pill-btn{top:50px;right:8px;padding:6px 10px;font-size:11px}
+  .pill-btn.bt-pill{top:84px}
+  .bt-code{font-size:48px}
+  #btCount{font-size:80px}
+  .reb-stats div{min-width:0;flex:1}
+  .reb-btn{font-size:16px;padding:12px}
+}
+
+/* Скины «Левиафан» и «Курочка» */
+.acc-leviathan .g-leviathan,.acc-chicken .g-chicken{display:inline}
+.acc-leviathan.manul-svg{filter:drop-shadow(0 0 18px rgba(60,230,220,.75)) drop-shadow(0 12px 8px rgba(0,40,60,.3))}
+.manul-svg .leviEye{animation:tw2 2.4s ease-in-out infinite}
+#aura.leviathan{background:repeating-conic-gradient(rgba(40,210,220,.4) 0 14deg,rgba(20,70,140,.3) 14deg 28deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spin 10s linear infinite reverse}
+#manulFloat.leviathan{animation:leviSway 3.2s ease-in-out infinite}
+@keyframes leviSway{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8px) rotate(-2deg)}70%{transform:translateY(-4px) rotate(2deg)}}
+.acc-chicken.manul-svg{filter:drop-shadow(0 0 12px rgba(255,220,120,.7)) drop-shadow(0 12px 8px rgba(60,35,20,.25))}
+#aura.chicken{background:radial-gradient(circle,rgba(255,236,150,.65),rgba(255,180,60,.2) 50%,transparent 68%)}
+#manulFloat.chicken{animation:peck 2.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes peck{0%,60%,100%{transform:rotate(0)}68%{transform:rotate(6deg) translateY(4px)}76%{transform:rotate(0)}84%{transform:rotate(6deg) translateY(4px)}}
+
+/* Онлайн: кнопка боя, лидерборд */
+.pill-btn.bt-pill{top:114px;background:linear-gradient(135deg,#ff5e3a,#ff2e6e);box-shadow:0 4px 0 #a3172f,0 0 18px rgba(255,80,80,.6);animation:none}
+.pill-btn.bt-pill:active{box-shadow:0 1px 0 #a3172f}
+.tab.reb{grid-column:span 2}
+.tab.lead{background:linear-gradient(90deg,#ffcf3d,#ff9a1f);color:#5a3a00;box-shadow:0 3px 0 #b86a0c}
+.tab.lead.on{box-shadow:0 3px 0 #b86a0c,inset 0 0 0 3px #fff}
+.me-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.me-row b{color:var(--orange2)}
+.btn.small{padding:7px 12px;font-size:12.5px}
+.lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.lb-tabs button{padding:9px 4px;border-radius:12px;background:#fff;border:3px solid var(--line);font-weight:700;font-size:12.5px;color:var(--brown)}
+.lb-tabs button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.lb-row{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:7px}
+.lb-row.me{border-color:var(--orange2);background:linear-gradient(90deg,#fff1e2,#fff)}
+.lb-row.top1{border-color:#ffcf3d;background:linear-gradient(90deg,#fff6cf,#fff)}
+.lb-pos{width:34px;text-align:center;font-family:var(--title);font-size:16px;color:var(--brown2)}
+.lb-pos.medal{font-size:24px}
+.lb-nick{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-nick small{display:block;font-weight:400;font-size:11px;color:var(--brown2)}
+.lb-val{font-family:var(--title);color:var(--orange2);font-size:15px;white-space:nowrap}
+.code-input.nick{text-transform:none;letter-spacing:1px}
+.lb-tabs{grid-template-columns:repeat(4,1fr)}
+.lb-row{cursor:pointer;transition:transform .12s}
+.lb-row:hover{transform:translateX(3px)}
+.me-row .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.title-owner{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:8px;font-family:var(--title);font-size:11px;letter-spacing:1px;color:#fff;background:linear-gradient(90deg,#ffb800,#c86bff,#ff5fa2,#ffb800);background-size:300% 100%;animation:titleShine 2.5s linear infinite;box-shadow:0 0 10px rgba(255,200,80,.85);vertical-align:2px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.title-owner.big{font-size:13px;padding:3px 12px;margin:4px 0 0;border-radius:12px}
+
+/* Рейтинг, поиск, профиль */
+.bt-rank{background:rgba(255,255,255,.1);border-radius:12px;padding:7px 10px;margin:4px 0 10px;font-size:14px}
+.bt-rank b{color:#ffe27a}
+.bt-big2{width:100%;margin-top:8px;font-size:15px;padding:12px}
+.bt-join{margin-top:8px}
+.bt-radar{width:120px;height:120px;margin:16px auto;border-radius:50%;border:3px solid rgba(255,220,120,.6);position:relative;overflow:hidden;background:radial-gradient(circle,rgba(255,220,120,.15),transparent 70%)}
+.bt-radar::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(255,220,120,.65),transparent 30%);animation:spin 1.5s linear infinite}
+.bt-p small{display:block;font-size:11px;opacity:.9}
+.bt-elo{margin-top:8px;font-family:var(--title);font-size:20px}
+.bt-elo.up{color:#7dff9a}.bt-elo.down{color:#ff8a9a}
+.m-box.profile{max-width:460px}
+.pf-head{display:flex;gap:12px;align-items:center;text-align:left;margin-bottom:12px}
+.pf-skin{width:110px;flex:none;background:radial-gradient(circle,#fff4dc,#f6dcb0);border-radius:18px;padding:6px}
+.pf-skin svg{width:100%;display:block}
+.pf-nick{font-family:var(--title);font-size:20px;word-break:break-word;line-height:1.2}
+.pf-league{margin-top:6px;font-weight:700;font-size:14px}
+.m-box.profile .stats{text-align:left}
+.like-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;flex-wrap:wrap}
+.btn.like{background:#fff;color:#e8458f;border:3px solid #ffb3d1;box-shadow:0 4px 0 #ffb3d1;font-size:16px}
+.btn.like.on{background:linear-gradient(90deg,#ff5fa2,#ff2e6e);color:#fff;border-color:#ff2e6e;box-shadow:0 4px 0 #b3174a}
+.like-note{font-size:13px;color:var(--brown2)}
+
+/* Арена боя 1 на 1 */
+#battle{position:fixed;inset:0;z-index:960;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(circle at 20% 30%,rgba(255,70,90,.45),transparent 50%),radial-gradient(circle at 80% 70%,rgba(70,140,255,.45),transparent 50%),rgba(18,8,30,.92)}
+#battle.on{display:flex;animation:fadeIn .3s}
+.bt-box{position:relative;width:min(520px,100%);max-height:100%;overflow-y:auto;background:linear-gradient(#2a1450,#170a30);border:4px solid #ffcf3d;border-radius:26px;padding:20px 18px;color:#fff;text-align:center;box-shadow:0 0 60px rgba(255,120,80,.4)}
+.bt-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+.bt-title{font-family:var(--title);font-size:26px;color:#ffe27a;text-shadow:0 0 16px rgba(255,200,80,.7);margin-bottom:6px}
+.bt-sub{font-size:13.5px;opacity:.85;line-height:1.45;margin-bottom:12px}
+.bt-big{width:100%;font-size:18px;padding:14px}
+.bt-or{margin:14px 0 8px;font-size:12px;opacity:.65}
+.bt-join{display:flex;gap:8px}
+.bt-join .code-input{flex:1;letter-spacing:8px}
+.bt-code{font-family:var(--title);font-size:64px;letter-spacing:10px;color:#fff;text-shadow:0 0 24px #ff5fa2,0 4px 0 #a3172f;margin:6px 0 10px;user-select:text;-webkit-user-select:text}
+.bt-dots{font-weight:700;opacity:.85}
+.bt-dots span{animation:tw2 1.2s infinite}.bt-dots span:nth-child(2){animation-delay:.2s}.bt-dots span:nth-child(3){animation-delay:.4s}
+.bt-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.bt-p{border-radius:16px;padding:8px;min-width:0}
+.bt-p b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-p span{font-family:var(--title);font-size:34px;line-height:1.1}
+.bt-p.me{background:linear-gradient(#ff5e6e,#c8203c)}
+.bt-p.opp{background:linear-gradient(#4f8dff,#2346b8)}
+#btTimer{font-family:var(--title);font-size:22px;color:#ffe27a;min-width:64px}
+.bt-tug{position:relative;height:14px;border-radius:10px;background:#3b6dff;margin:10px 0;overflow:hidden;border:2px solid rgba(255,255,255,.6)}
+.bt-tug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#ff3b5c,#ff7a5c);transition:width .15s}
+.bt-stage{position:relative;width:min(260px,58vw);margin:4px auto 0;touch-action:manipulation}
+#btManul{cursor:pointer;transform-origin:50% 90%}
+#btManul.squish{animation:squish .18s ease-out}
+#btManul svg{width:100%;display:block}
+#btCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:110px;color:#fff;text-shadow:0 0 30px #ff5fa2,0 6px 0 #a3172f;z-index:2;pointer-events:none}
+#btCount:empty{display:none}
+#btCount.pop{animation:cbIn .5s cubic-bezier(.3,1.6,.5,1)}
+.bt-hint{margin-top:6px;font-weight:700;font-size:14px;color:#ffe27a;min-height:20px}
+.bt-res-ico{font-size:90px;animation:pulse 1.4s infinite}
+#bt-result .m-btns{margin-top:14px}
+
+/* ---------- Мобильная версия ---------- */
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:56% 44%}
+  #panel{border-left:none;border-top:5px solid #e8c48f}
+  .logo{font-size:15px}
+  #hud{padding-top:8px}
+  .counter{padding:3px 16px 2px;min-width:180px;border-width:3px}
+  #count{font-size:26px}
+  .counter small{font-size:10px}
+  .rates{margin-top:4px;gap:6px}.rates span{font-size:11px;padding:3px 9px}
+  .chapter{margin-top:4px}
+  .round-btn{width:36px;height:36px;font-size:16px;top:8px;right:8px}
+  #manulWrap{width:min(34vh,62vw);top:64%}
+  #bubble{font-size:12px;max-width:150px;padding:6px 10px}
+  #sun{width:46px;height:46px;top:30%}
+  .sp{--w:52px !important}
+  #ticker{height:28px;font-size:11px}
+  #ticker b{font-size:10px;padding:0 8px}
+  #story{bottom:34px}
+  .st-text{font-size:12px}
+  .page{padding:10px}
+  .c-icon{width:48px;height:48px;font-size:24px}.c-icon svg{width:44px;height:44px}
+  .tab{font-size:11.5px;padding:7px 5px}
+  .c-cost{min-width:60px}.c-cost b{font-size:14px}
+  .c-desc{font-size:11px}
+  .skin .pv{height:92px}.skin .pv svg{width:88px}
+}
+@media (min-width:901px) and (max-width:1200px){
+  #app{grid-template-columns:1fr 380px}
+}
+@media (max-height:620px) and (min-width:901px){
+  #manulWrap{width:min(46vh,40vw);top:63%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ======================== СЦЕНА ======================== -->
+  <main id="scene" class="stage-0">
+    <div id="sky">
+      <div class="sky s0 on"></div><div class="sky s1"></div><div class="sky s2"></div>
+      <div class="sky s3"></div><div class="sky s4"></div><div class="sky s5"></div>
+      <div id="stars"></div>
+    </div>
+    <div id="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <svg id="land" viewBox="0 0 1200 320" preserveAspectRatio="none">
+      <path d="M0 130 Q180 60 400 110 T820 90 T1200 115 V320 H0Z" fill="#d6dd98"/>
+      <path d="M0 190 Q260 120 540 180 T1000 160 T1200 180 V320 H0Z" fill="#b5cd73"/>
+      <path d="M0 245 Q320 200 660 235 T1200 228 V320 H0Z" fill="#94bb5a"/>
+      <g stroke="#7aa246" stroke-width="4" stroke-linecap="round" fill="none">
+        <path d="M80 270 l-6 -20 M86 270 l2 -24 M92 270 l8 -18"/><path d="M380 262 l-6 -18 M386 262 l2 -22 M392 262 l8 -16"/>
+        <path d="M760 268 l-6 -20 M766 268 l2 -24 M772 268 l8 -18"/><path d="M1080 258 l-6 -18 M1086 258 l2 -22 M1092 258 l8 -16"/>
+        <path d="M560 300 l-6 -20 M566 300 l2 -24 M572 300 l8 -18"/><path d="M250 305 l-6 -18 M256 305 l2 -22 M262 305 l8 -16"/>
+      </g>
+      <g fill="#a8916e"><ellipse cx="960" cy="290" rx="38" ry="14"/><ellipse cx="190" cy="230" rx="24" ry="9"/></g>
+    </svg>
+    <div id="stage"></div>
+
+    <header id="hud">
+      <div class="logo">МАНУЛ<span>:</span> КЛИКЕР</div>
+      <div id="titleBadge" hidden>👑 Повелитель манулов</div>
+      <div id="ownerBadge" hidden><span class="title-owner big">👑 OWNER</span></div>
+      <div id="rankBadge" class="rank-badge" hidden></div>
+      <div class="counter"><span id="count">0</span><small>кликов</small></div>
+      <div class="rates"><span>👆 <b id="perClick">1</b> за клик</span><span>⏱ <b id="perSec">0</b> в сек</span><span id="soulsPill" hidden>💜 <b id="soulsN">0</b></span></div>
+      <div class="chapter"><div class="ch-label" id="chLabel"></div><div class="bar big"><i id="chBar"></i></div></div>
+      <div id="buffs"></div>
+    </header>
+    <button id="soundBtn" class="round-btn" title="Звук">🔊</button>
+    <button id="codesBtn" class="pill-btn">🎁 КОДЫ</button>
+    <button id="battleBtn" class="pill-btn bt-pill">⚔️ БОЙ 1 НА 1</button>
+
+    <div id="manulWrap">
+      <div id="aura"></div>
+      <div id="rankRing"></div>
+      <div id="bubble"></div>
+      <div id="manulFloat"><div id="manulBtn"></div></div>
+      <div id="combo"><div class="bar"><i id="comboBar"></i></div><span id="comboTxt"></span></div>
+    </div>
+
+    <div id="story"></div>
+    <div id="ticker"><b>📰 СТЕПНЫЕ НОВОСТИ</b><div class="tk"><span id="tkText"></span></div></div>
+  </main>
+
+  <!-- ======================== ПАНЕЛЬ ======================== -->
+  <aside id="panel">
+    <nav class="tabs">
+      <button class="tab on" data-tab="upg">⚡ Улучшения<span class="dot"></span></button>
+      <button class="tab" data-tab="ani">🐾 Звери<span class="dot"></span></button>
+      <button class="tab" data-tab="skin">🎨 Скины<span class="dot"></span></button>
+      <button class="tab" data-tab="ach">🏆 Ачивки</button>
+      <button class="tab" data-tab="story">📜 Сюжет</button>
+      <button class="tab" data-tab="set">⚙️ Опции</button>
+      <button class="tab reb" data-tab="reb">♻️ ПЕРЕРОЖДЕНИЕ<span class="dot"></span></button>
+      <button class="tab lead" data-tab="lead">🏆 Лидеры</button>
+    </nav>
+    <section class="page on" id="page-upg">
+      <h2>Улучшения</h2><div class="sub">Прокачай манула. Он не просил, но так надо.</div>
+      <div id="upgList"></div>
+    </section>
+    <section class="page" id="page-ani">
+      <h2>Звери степи</h2><div class="sub">Нанимай зверей — они кликают за тебя. Каждый следующий дороже на 15%.</div>
+      <div class="buymode"><button data-m="1">×1</button><button data-m="10">×10</button><button data-m="max">МАКС</button></div>
+      <div id="aniList"></div>
+    </section>
+    <section class="page" id="page-skin">
+      <h2>Скины</h2><div class="sub">Каждый открытый скин даёт <b>+5%</b> ко всему доходу.</div>
+      <div id="skinList" class="grid"></div>
+    </section>
+    <section class="page" id="page-ach">
+      <h2>Достижения</h2><div class="sub">Каждое достижение даёт <b>+2%</b> ко всему доходу.</div>
+      <div class="info-box" id="achInfo"></div>
+      <div id="achList" class="grid"></div>
+    </section>
+    <section class="page" id="page-story">
+      <h2>Летопись степи</h2><div class="sub">История великого пути к манульной цивилизации.</div>
+      <div id="storyList"></div>
+    </section>
+    <section class="page" id="page-reb">
+      <div class="reb-hero">
+        <div class="reb-rank-now" id="rebRank"></div>
+        <div class="reb-stats"><div><small>Перерождений</small><b id="rebCount">0</b></div><div><small>Манульные души 💜</small><b id="rebSouls">0</b></div></div>
+        <div class="reb-req" id="rebReq"></div>
+        <div class="bar big"><i id="rebBar"></i></div>
+        <button class="reb-btn off" id="rebBtn">♻️ ПЕРЕРОЖДЕНИЕ</button>
+      </div>
+      <h2>Магазин душ</h2><div class="sub">Постоянные улучшения за 💜 Манульные души. Не сбрасываются при перерождении.</div>
+      <div id="soulList"></div>
+      <h2 class="mt">Ранги перерождения</h2><div class="sub">Каждый ранг меняет оформление манула.</div>
+      <div id="rankList"></div>
+    </section>
+    <section class="page" id="page-lead">
+      <h2>🏆 Лидеры</h2><div class="sub">Лучшие манульщики степи. Таблица обновляется каждые 30 секунд.</div>
+      <div class="me-row"><span>Твой ник: <b id="meNick">—</b></span><div class="btns"><button class="btn small" id="myProfileBtn">👤 Профиль</button><button class="btn small" id="nickBtn">✏️ Ник</button></div></div>
+      <div class="lb-tabs"><button data-lb="elo" class="on">🏅 ЭЛО</button><button data-lb="total">💰 Клики</button><button data-lb="rebirths">♻️ Перер.</button><button data-lb="wins">⚔️ Победы</button></div>
+      <div class="sub">Нажми на игрока, чтобы открыть его профиль и поставить лайк ❤️</div>
+      <div id="lbStatus" class="info-box" hidden></div>
+      <div id="lbList"></div>
+      <button class="btn" id="lbRefresh" style="width:100%;margin-top:6px">🔄 Обновить</button>
+    </section>
+    <section class="page" id="page-set">
+      <h2>Настройки</h2><div class="sub">Прогресс сохраняется автоматически каждые 5 секунд.</div>
+      <div class="set-row"><span>🔊 Звуки</span><button class="btn green" id="setSound">Включены</button></div>
+      <div class="stats" id="stats"></div>
+      <div class="set-row" id="replayRow" hidden><span>🌌 Пересмотреть финал</span><button class="btn gold" id="btnReplay">Смотреть</button></div>
+      <div class="set-row"><span>💾 Сохранить сейчас</span><button class="btn" id="btnSave">Сохранить</button></div>
+      <div class="set-row"><span>🗑 Сбросить прогресс</span><button class="btn red" id="btnReset">Сбросить</button></div>
+      <div class="info-box">🐾 <b>Подсказки:</b> кликай быстро ради комбо, лови золотые клубки 🧶, а солнце в небе… просто солнце. Наверное.</div>
+    </section>
+  </aside>
+</div>
+
+<div id="fx"></div>
+<div id="toasts"></div>
+<div id="battle">
+  <div class="bt-box">
+    <button class="bt-x" id="btClose" title="Выйти">✕</button>
+    <div id="bt-lobby">
+      <div class="bt-title">⚔️ Арена манулов</div>
+      <div class="bt-rank" id="btMyRank"></div>
+      <p class="bt-sub">30 секунд. Кто больше накликает — тот и победил! Прокачка не помогает, всё решает скорость пальцев. Победы поднимают ЭЛО и лигу.</p>
+      <button class="btn gold bt-big" id="btFind">🔎 Найти соперника</button>
+      <button class="btn purple bt-big2" id="btBot">🤖 Бой с ботом</button>
+      <div class="bt-or">или сыграй с другом по коду</div>
+      <button class="btn bt-big2" id="btCreate">🏟 Создать комнату для друга</button>
+      <div class="bt-join"><input id="btCode" class="code-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button class="btn purple" id="btJoin">Войти</button></div>
+      <div class="code-msg err" id="btMsg"></div>
+      <div class="bt-sub" id="btOnlineNote"></div>
+    </div>
+    <div id="bt-search" hidden>
+      <div class="bt-title">🔎 Ищем соперника…</div>
+      <div class="bt-radar"></div>
+      <p class="bt-sub" id="btSearchText">Если за 15 секунд никто не найдётся — сразишься с ботом твоего уровня.</p>
+      <button class="btn gray" id="btCancelSearch">Отмена</button>
+    </div>
+    <div id="bt-wait" hidden>
+      <div class="bt-title">Комната создана!</div>
+      <p class="bt-sub">Скажи другу этот код:</p>
+      <div class="bt-code" id="btRoomCode">0000</div>
+      <p class="bt-sub">Друг жмёт «⚔️ БОЙ 1 НА 1» → вводит код → «Войти».<br>Бой начнётся сам, как только он зайдёт.</p>
+      <div class="bt-dots">Ждём соперника<span>.</span><span>.</span><span>.</span></div>
+    </div>
+    <div id="bt-arena" hidden>
+      <div class="bt-vs">
+        <div class="bt-p me"><b id="btMeNick">Ты</b><small id="btMeElo"></small><span id="btMeScore">0</span></div>
+        <div id="btTimer">30,0</div>
+        <div class="bt-p opp"><b id="btOppNick">Соперник</b><small id="btOppElo"></small><span id="btOppScore">0</span></div>
+      </div>
+      <div class="bt-tug"><i id="btTug"></i></div>
+      <div class="bt-stage"><div id="btCount"></div><div id="btManul"></div></div>
+      <div class="bt-hint" id="btHint">Готовься…</div>
+    </div>
+    <div id="bt-result" hidden>
+      <div class="bt-res-ico" id="btResIco"></div>
+      <div class="bt-title" id="btResTitle"></div>
+      <div class="bt-sub" id="btResText"></div>
+      <div class="m-btns" id="btResBtns"></div>
+    </div>
+  </div>
+</div>
+<div id="celebrate"></div>
+<div id="rebFx"></div>
+<div id="modal"><div class="m-box"><div class="m-title"></div><div class="m-body"></div><div class="m-btns"></div></div></div>
+
+<div id="finale">
+  <div class="f-bg"></div>
+  <div class="f-starsbg"></div>
+  <canvas id="fw"></canvas>
+  <div class="f-flash" id="fFlash"></div>
+  <div class="f-intro" id="fIntro"></div>
+  <div class="f-main">
+    <div class="f-title">ВЕРШИНА МАНУЛЬНОЙ<br>ЦИВИЛИЗАЦИИ ДОСТИГНУТА</div>
+    <div class="f-stage"><div class="f-rays"></div><div class="f-halo"></div><div id="fOrbit"></div><div id="fManul"></div></div>
+    <div class="f-text" id="fText"></div>
+    <div class="f-reward">🏆 <b>Особая награда:</b><br>скин «Легендарный космический манул» • <b>×3</b> ко всему доходу навсегда<br>титул «Повелитель манулов»</div>
+    <button class="btn gold" id="fBtn">Продолжить править степью ✨</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   МАНУЛ: КЛИКЕР — логика игры
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const SAVE_KEY = 'manul-clicker-save-v1';
+const FINALE_AT = 1e9;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const pr = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+
+/* ---------- Форматирование чисел ---------- */
+const SUF = ['', ' тыс.', ' млн', ' млрд', ' трлн', ' квдрлн', ' квинтлн', ' секстлн', ' септлн'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1000) return (n < 10 && n % 1 > 0.05) ? n.toFixed(1).replace('.', ',') : Math.floor(n).toString();
+  const i = Math.floor(Math.log10(n) / 3);
+  if (i >= SUF.length) return n.toExponential(2).replace('.', ',');
+  const v = n / Math.pow(1000, i);
+  return v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ',') + SUF[i];
+}
+function fmtTime(sec) {
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (h) return `${h} ч ${m} мин`;
+  if (m) return `${m} мин ${s} с`;
+  return `${s} с`;
+}
+
+/* =========================================================
+   ДАННЫЕ: улучшения, звери, скины, достижения, сюжет
+   ========================================================= */
+const UPGRADES = [
+  { id: 'power', icon: '👊', name: 'Сила клика', desc: 'Манул качает щёки. Каждый тык становится весомее.', base: 15, g: 1.4, max: 50, eff: l => `+${l} к клику`, next: '+1 к клику' },
+  { id: 'auto', icon: '🤖', name: 'Автокликер', desc: 'Механическая лапка тыкает в манула, пока ты пьёшь чай.', base: 60, g: 1.3, max: 50, eff: l => `+${l * 2} кл/сек`, next: '+2 кл/сек' },
+  { id: 'paws', icon: '🐾', name: 'Улучшение лапок', desc: 'Подушечки из сертифицированного плюша. Тыкают как надо.', base: 400, g: 1.45, max: 50, eff: l => `+${l * 8} к клику`, next: '+8 к клику' },
+  { id: 'glare', icon: '😾', name: 'Грозный взгляд', desc: 'Манул смотрит на клик так, что тот множится от страха. Крит = ×8.', base: 1500, g: 1.9, max: 15, eff: l => `${l * 4}% шанс крита`, next: '+4% шанс крита' },
+  { id: 'fluff', icon: '☁️', name: 'Пушистость', desc: 'Больше пуха — больше дохода. Научный факт, не проверяй.', base: 2500, g: 2.0, max: 25, eff: l => `+${l * 15}% ко всему доходу`, next: '+15% ко всему' },
+  { id: 'combo', icon: '🎵', name: 'Комбо-мурчание', desc: 'Кликай быстро — манул мурчит и умножает клики.', base: 5000, g: 1.8, max: 10, eff: l => `комбо до ×${(1.5 + l * 0.15).toFixed(2).replace('.', ',')}`, next: '+0,15 к макс. комбо' },
+  { id: 'yarn', icon: '🧶', name: 'Клубок удачи', desc: 'Золотые клубки появляются в степи чаще. Лови их!', base: 10000, g: 2.5, max: 8, eff: l => `клубки чаще на ${l * 35}%`, next: '+35% к частоте' },
+  { id: 'tea', icon: '🍵', name: 'Степной чай', desc: 'С чабрецом. Каждый клик получает часть пассивного дохода.', base: 25000, g: 2.1, max: 25, eff: l => `клик +${l * 2}% от дохода/сек`, next: '+2% от дохода/сек' },
+  { id: 'sleep', icon: '😴', name: 'Сон на солнышке', desc: 'Манул копит клики даже во сне. Больше дохода, пока тебя нет.', base: 30000, g: 2.0, max: 5, eff: l => `оффлайн-доход ${50 + l * 10}%`, next: '+10% оффлайн' },
+  { id: 'meme', icon: '📱', name: 'Мемная слава', desc: 'Манул завирусился. Звери работают усерднее ради лайков.', base: 75000, g: 2.2, max: 20, eff: l => `+${l * 25}% к доходу зверей`, next: '+25% зверям' },
+];
+
+/* SVG-портреты зверей (используются в магазине, на сцене и в финале) */
+const ANI_SVG = {
+  pigeon: `<svg viewBox="0 0 100 100"><path d="M30 58 Q8 48 6 64 Q20 72 34 66Z" fill="#6f788c"/><ellipse cx="52" cy="60" rx="30" ry="20" fill="#9aa3b5"/><path d="M44 52 Q66 38 80 58 Q62 68 44 62Z" fill="#c4cbd8"/><path d="M54 52 l8 8 M62 48 l8 9" stroke="#5a6274" stroke-width="3" stroke-linecap="round"/><circle cx="74" cy="38" r="14" fill="#8891a6"/><path d="M62 44 Q74 58 84 47 L82 58 Q70 64 60 56Z" fill="#59a88a" opacity=".85"/><circle cx="78" cy="35" r="4.2" fill="#ff9a3d"/><circle cx="78.6" cy="35" r="2" fill="#111"/><path d="M86 36 L97 40 L86 43Z" fill="#e3a26f"/><path d="M47 78 v12 M58 78 v12" stroke="#e07a5f" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  chinchilla: `<svg viewBox="0 0 100 100"><path d="M76 78 q20 -6 14 -28" stroke="#9aa0a8" stroke-width="11" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="30" ry="26" fill="#b7bcc4"/><ellipse cx="50" cy="75" rx="18" ry="16" fill="#eceef2"/><ellipse cx="30" cy="24" rx="12" ry="18" fill="#b7bcc4"/><ellipse cx="30" cy="25" rx="7" ry="12" fill="#f2b8c6"/><ellipse cx="70" cy="24" rx="12" ry="18" fill="#b7bcc4"/><ellipse cx="70" cy="25" rx="7" ry="12" fill="#f2b8c6"/><circle cx="50" cy="44" r="22" fill="#c6cbd2"/><circle cx="41" cy="41" r="5.5" fill="#111"/><circle cx="59" cy="41" r="5.5" fill="#111"/><circle cx="39.5" cy="39" r="1.8" fill="#fff"/><circle cx="57.5" cy="39" r="1.8" fill="#fff"/><ellipse cx="50" cy="50" rx="3" ry="2" fill="#e88"/><path d="M44 52 L26 50 M44 54 L28 58 M56 52 L74 50 M56 54 L72 58" stroke="#777" stroke-width="1.2"/></svg>`,
+  raccoon: `<svg viewBox="0 0 100 100"><path d="M70 74 Q96 64 92 36" stroke="#8d929a" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M80 68 l7 -7 M87 57 l8 -3 M90 46 l8 0" stroke="#2c2c30" stroke-width="5" stroke-linecap="round"/><ellipse cx="48" cy="72" rx="28" ry="22" fill="#8d929a"/><ellipse cx="48" cy="78" rx="16" ry="13" fill="#cdd0d6"/><path d="M26 36 L28 14 L42 28Z M74 36 L72 14 L58 28Z" fill="#6f747c"/><ellipse cx="50" cy="42" rx="26" ry="21" fill="#a6abb3"/><path d="M25 42 Q38 31 50 41 Q62 31 75 42 Q66 54 50 47 Q34 54 25 42Z" fill="#2c2c30"/><circle cx="39" cy="41" r="4.5" fill="#fff"/><circle cx="39" cy="41" r="2.6" fill="#111"/><circle cx="61" cy="41" r="4.5" fill="#fff"/><circle cx="61" cy="41" r="2.6" fill="#111"/><path d="M41 53 Q50 61 59 53 Q50 50 41 53Z" fill="#eee"/><circle cx="50" cy="52" r="3" fill="#222"/><circle cx="37" cy="64" r="6" fill="#4a4d52"/><circle cx="61" cy="64" r="6" fill="#4a4d52"/></svg>`,
+  fox: `<svg viewBox="0 0 100 100"><path d="M66 78 Q102 72 94 38 Q88 62 64 64Z" fill="#f07a2a"/><path d="M94 38 Q97 50 90 57 Q86 46 94 38Z" fill="#fff"/><ellipse cx="48" cy="72" rx="24" ry="20" fill="#f07a2a"/><ellipse cx="48" cy="78" rx="12" ry="12" fill="#fff3e6"/><path d="M27 36 L25 8 L46 26Z M73 36 L75 8 L54 26Z" fill="#e0661a"/><path d="M30 30 L29 16 L40 26Z M70 30 L71 16 L60 26Z" fill="#3a2010"/><path d="M23 32 Q50 18 77 32 Q72 56 50 66 Q28 56 23 32Z" fill="#f58a3a"/><path d="M29 44 Q40 50 50 66 Q33 60 29 44Z M71 44 Q60 50 50 66 Q67 60 71 44Z" fill="#fff"/><path d="M35 39 q6 -5 11 0 M54 39 q6 -5 11 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="50" cy="63" r="3.2" fill="#222"/><path d="M44 52 q6 4 12 0" stroke="#a04a10" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  owl: `<svg viewBox="0 0 100 100"><path d="M20 56 Q12 78 30 90 Q24 70 28 56Z M80 56 Q88 78 70 90 Q76 70 72 56Z" fill="#6e4426"/><ellipse cx="50" cy="60" rx="30" ry="34" fill="#8a5a36"/><ellipse cx="50" cy="70" rx="20" ry="21" fill="#dcb88e"/><path d="M40 64 l4 4 l4 -4 M52 64 l4 4 l4 -4 M46 74 l4 4 l4 -4" stroke="#8a5a36" stroke-width="2" fill="none"/><path d="M25 32 L20 10 L41 25Z M75 32 L80 10 L59 25Z" fill="#6e4426"/><circle cx="38" cy="40" r="15" fill="#f0dcc0"/><circle cx="62" cy="40" r="15" fill="#f0dcc0"/><circle cx="38" cy="40" r="10" fill="#ffcf2e"/><circle cx="62" cy="40" r="10" fill="#ffcf2e"/><circle cx="38" cy="40" r="5.5" fill="#111"/><circle cx="62" cy="40" r="5.5" fill="#111"/><circle cx="36" cy="38" r="2" fill="#fff"/><circle cx="60" cy="38" r="2" fill="#fff"/><path d="M45 49 L55 49 L50 59Z" fill="#e8a23a"/><path d="M42 93 l-4 6 M42 93 v7 M42 93 l4 6 M58 93 l-4 6 M58 93 v7 M58 93 l4 6" stroke="#e8a23a" stroke-width="3" stroke-linecap="round"/></svg>`,
+  capybara: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="46" ry="7" fill="#7fd3f0" opacity=".75"/><ellipse cx="50" cy="74" rx="38" ry="22" fill="#94623c"/><rect x="25" y="31" width="50" height="42" rx="19" fill="#a8744a"/><circle cx="29" cy="33" r="6.5" fill="#7d4f2e"/><circle cx="71" cy="33" r="6.5" fill="#7d4f2e"/><path d="M35 47 q5 3 10 0 M55 47 q5 3 10 0" stroke="#2a1a10" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="37" y="55" width="26" height="13" rx="6.5" fill="#7d4f2e"/><circle cx="44" cy="60" r="2" fill="#2a1a10"/><circle cx="56" cy="60" r="2" fill="#2a1a10"/><circle cx="50" cy="22" r="10.5" fill="#ff9a1f"/><circle cx="46" cy="19" r="2.5" fill="#ffc46b"/><path d="M50 12 q7 -7 12 -2 q-5 5 -12 2Z" fill="#4caf50"/></svg>`,
+  suslik: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="95" rx="28" ry="6" fill="#3a2614"/><path d="M31 95 Q27 60 36 44 Q50 34 64 44 Q73 60 69 95Z" fill="#d4a46a"/><ellipse cx="50" cy="75" rx="12" ry="16" fill="#f3dcb6"/><circle cx="34" cy="21" r="4.5" fill="#b88650"/><circle cx="66" cy="21" r="4.5" fill="#b88650"/><ellipse cx="50" cy="32" rx="19" ry="17" fill="#d9ab72"/><circle cx="42" cy="27" r="3.4" fill="#111"/><circle cx="58" cy="27" r="3.4" fill="#111"/><circle cx="41" cy="26" r="1.2" fill="#fff"/><circle cx="57" cy="26" r="1.2" fill="#fff"/><ellipse cx="50" cy="40" rx="6" ry="8" fill="#5a1a1a"/><rect x="47" y="32.5" width="6" height="3.5" rx="1" fill="#fff"/><ellipse cx="50" cy="45" rx="3.5" ry="2" fill="#e27a8a"/><ellipse cx="41" cy="55" rx="4" ry="6" fill="#b88650"/><ellipse cx="59" cy="55" rx="4" ry="6" fill="#b88650"/></svg>`,
+};
+
+const ANIMALS = [
+  { id: 'pigeon', name: 'Голубь', cps: 15, base: 750, desc: 'Курлычет за крошки. Ворует хлеб, приносит клики.', line: 'Курлык. Он теперь с нами.' },
+  { id: 'chinchilla', name: 'Шиншилла', cps: 45, base: 4500, desc: 'Принимает пылевые ванны и излучает мягкость.', line: 'Мягкая. Подозрительно мягкая.' },
+  { id: 'raccoon', name: 'Енот', cps: 150, base: 22000, desc: 'Полоскун. Отмывает клики до блеска. Иногда ворует.', line: 'Не трогай мои клики своими лапками.' },
+  { id: 'fox', name: 'Лиса', cps: 500, base: 110000, desc: 'Хитрая. Утверждает, что клики сами к ней приходят.', line: 'Рыжая. Хитрая. Одобряю.' },
+  { id: 'owl', name: 'Сова', cps: 1800, base: 600000, desc: 'Работает в ночную смену. Знает, где спрятаны клики. Ух.', line: 'Ух. Ночная смена закрыта.' },
+  { id: 'capybara', name: 'Капибара', cps: 7000, base: 3500000, desc: 'Источает дзен. Мандаринка на голове — источник силы.', line: 'Наконец-то кто-то спокойный.' },
+  { id: 'suslik', name: 'Суслик', cps: 30000, base: 20000000, desc: 'Самый мощный зверь степи. Когда он кричит — клики появляются из ниоткуда. А-А-А-А!', line: 'А-А-А-А-А! (это он поздоровался)' },
+];
+
+const BASE_VARS = { fur: '#b39a7c', dark: '#6b5641', light: '#efe4d2', stripe: '#3a2b20', eye: '#f6cf48', eye2: '#c98a12', nose: '#c98b7f' };
+const SKINS = [
+  { id: 'default', name: 'Обычный манул', desc: 'Классика. Пушистый, круглый, недовольный.', cost: 0, acc: [] },
+  { id: 'glasses', name: 'Манул в очках', desc: 'Прочитал три книги. Теперь осуждает тебя с умным видом.', cost: 5000, acc: ['glasses'] },
+  { id: 'gold', name: 'Золотой манул', desc: 'Сияет так, что голуби щурятся. Пахнет богатством.', cost: 75000, acc: ['gold'], aura: 'gold', amb: ['✦', '#ffd23f'],
+    vars: { fur: '#f2be45', dark: '#b07d0c', light: '#fff1b8', stripe: '#7a4c00', eye: '#ffb02e', eye2: '#c0560a', nose: '#d4883a' } },
+  { id: 'ice', name: 'Ледяной манул', desc: 'Пришёл с ледника. Холоден снаружи, холоден внутри.', cost: 400000, acc: ['ice'], aura: 'ice', amb: ['❄', '#c8f4ff'],
+    vars: { fur: '#bfe3f2', dark: '#6aa6c8', light: '#f3fcff', stripe: '#2f6c95', eye: '#a8f7ff', eye2: '#1fa3c9', nose: '#8fb8d8' } },
+  { id: 'rainbow', name: 'Радужный манул', desc: 'Съел радугу. Не спрашивай как. Переливается.', cost: 3000000, acc: ['rainbow'], aura: 'rainbow', amb: ['♥', '#ff7ad9'],
+    vars: { fur: '#ff9fb8', dark: '#d9577d', light: '#fff0f6', stripe: '#8a2e6e', eye: '#9ff7ff', eye2: '#3aa0ff', nose: '#ff6f91' } },
+  { id: 'king', name: 'Король манул', desc: 'Правит степью. Корона чуть набекрень — так задумано.', req: 'zoo', reqText: '🔒 Найми хотя бы по одному каждому зверю', acc: ['king'] },
+  { id: 'cosmic', name: 'Космический манул', desc: 'Пушистость вышла на орбиту. Внутри — галактики.', cost: 150000000, acc: ['cosmic'], aura: 'cosmic', amb: ['✧', '#7df9ff'],
+    vars: { fur: '#3a2a6e', dark: '#1d1240', light: '#8c7ae6', stripe: '#e7c6ff', eye: '#9dfbff', eye2: '#2bb6d9', nose: '#b28cff' } },
+  { id: 'ghost', name: 'Дух Степи', desc: 'Призрачный манул. Появляется лишь тем, кто уважает солнце.', secret: true, req: 'sun', reqText: '🔒 Секрет. Говорят, солнце в степи любит внимание…', acc: ['ghost'], amb: ['·', '#bffff4'],
+    vars: { fur: '#e9f1ff', dark: '#b9c8ea', light: '#ffffff', stripe: '#8ea2d6', eye: '#c3fff5', eye2: '#5bd6c0', nose: '#c9d3f0' } },
+  { id: 'legend', name: 'Легендарный космический манул', desc: 'Хранитель всех пушинок Вселенной. Всё ещё недоволен.', secret: true, req: 'finale', reqText: '🔒 Достигни вершины манульной цивилизации', acc: ['cosmic', 'king', 'legend'], aura: 'legend', amb: ['★', '#ffe27a'],
+    vars: { fur: '#2d1d63', dark: '#150b3a', light: '#a08cff', stripe: '#ffe27a', eye: '#ffe680', eye2: '#ff9a1f', nose: '#ffb3e6' } },
+  { id: 'leviathan', name: 'Манул-Левиафан', desc: 'Манул в костюме морского змея. Говорят, под степью есть океан. Теперь — есть.', req: 'ach', reqAch: 'levi', reqText: '🔒 Достижение «Левиафан пробудился»: 50 000 кликов вручную',
+    acc: ['leviathan'], aura: 'leviathan', amb: ['💧', '#7df9ff'], clickFx: [['🌊', '#5ff'], ['💧', '#7df9ff'], ['🐉', '#3c9']],
+    vars: { fur: '#4a9a94', dark: '#1f5b5e', light: '#c9efe2', stripe: '#0e3a3f', eye: '#9dffcf', eye2: '#13a870', nose: '#2d6f6f' } },
+  { id: 'chicken', name: 'Манул-Курочка', desc: 'Ко-ко-ко. Манул отрицает, что это костюм. Это его истинная форма.', req: 'ach', reqAch: 'hen', reqText: '🔒 Достижение «Золотая несушка»: поймай 25 золотых клубков',
+    acc: ['chicken'], aura: 'chicken', amb: ['🪶', '#fff3c4'], clickFx: [['🪶', '#fff'], ['🥚', '#fff6d8'], ['🐣', '#ffd24a']],
+    vars: { fur: '#fff3d6', dark: '#e2c48c', light: '#ffffff', stripe: '#d39a3a', eye: '#ffd84a', eye2: '#e07a00', nose: '#ffb020' } },
+  { id: 'owner', code: true, name: 'ЛЕГЕНДАРНЫЙ ВЛАДЕЛЕЦ', desc: 'Истинный владелец манульной степи. Перед этой короной склоняются даже суслики.', acc: ['owner'], aura: 'owner',
+    amb: ['✦', '#ffd24a'], clickFx: [['👑', '#ffd24a'], ['✦', '#ffd24a'], ['💜', '#c86bff'], ['✨', '#fff6b0']],
+    vars: { fur: '#5b2a86', dark: '#2e1150', light: '#f6dc8f', stripe: '#ffd24a', eye: '#fff6b0', eye2: '#c86bff', nose: '#ffb3e6' } },
+  { id: 'friend', code: true, name: 'Лучший друг', desc: 'Манул, который ценит дружбу больше кликов. Почти. Подарок от владельца степи для лучших друзей.', acc: ['friend'], aura: 'friend',
+    amb: ['♥', '#ff7fb0'], clickFx: [['💖', '#ff7fb0'], ['🤝', '#ffd24a'], ['✨', '#fff6b0'], ['💙', '#7fd8ff']],
+    vars: { fur: '#7fd8d0', dark: '#3a9e98', light: '#fff0f6', stripe: '#e85d9b', eye: '#ffc2e0', eye2: '#e8458f', nose: '#ff7fb0' } },
+];
+
+/* Постоянные улучшения за Манульные души (не сбрасываются при перерождении) */
+const SOUL_UPG = [
+  { id: 'paw', icon: '🐾', name: 'Сила лапы', desc: 'Лапа, закалённая в перерождениях. Тыкает с силой веков.', max: 10, cost: l => 1 + Math.floor(l / 3), eff: l => `+${l * 10}% к силе клика`, next: '+10% к силе клика' },
+  { id: 'fast', icon: '💨', name: 'Быстрый манул', desc: 'Звери работают быстрее под строгим взглядом из прошлой жизни.', max: 10, cost: l => 1 + Math.floor(l / 3), eff: l => `+${l * 10}% к пассивному доходу`, next: '+10% к пассивному доходу' },
+  { id: 'rich', icon: '💰', name: 'Богатый манул', desc: 'Клики сами липнут к пушистой шубе.', max: 10, cost: l => 1 + Math.floor(l / 3), eff: l => `+${l * 15}% ко всем кликам`, next: '+15% ко всем кликам' },
+  { id: 'luck', icon: '🍀', name: 'Удача манула', desc: 'Чаще криты и золотые клубки, шанс на лишнюю душу при перерождении.', max: 10, cost: l => 1 + Math.floor(l / 3), eff: l => `+${l * 2}% крит, клубки +${l * 15}%, ${l * 10}% на 2-ю душу`, next: '+2% крит, +15% клубки, +10% к шансу души' },
+  { id: 'cosmic', icon: '🌌', name: 'Космическая энергия', desc: 'Энергия звёзд умножает вообще всё.', max: 10, cost: l => 1 + Math.floor(l / 2), eff: l => `×${Math.pow(1.25, l).toFixed(2).replace('.', ',')} ко всему доходу`, next: '×1,25 ко всему доходу' },
+];
+
+/* Ранги перерождения */
+const RANKS = [
+  { at: 1, icon: '🌱', name: 'Возрождённый манул', text: 'Манул вернулся из небытия. Слегка помятый, но довольный.' },
+  { at: 5, icon: '🌟', name: 'Золотой манул', text: 'Шерсть отливает золотом. Голуби кланяются при встрече.' },
+  { at: 10, icon: '🌌', name: 'Космический манул', text: 'Пушистость вышла за пределы атмосферы. NASA в замешательстве.' },
+  { at: 25, icon: '⚡', name: 'Бог манулов', text: 'Суслики возводят храмы. Капибары медитируют в твою честь.' },
+  { at: 50, icon: '🔥', name: 'Легенда степи', text: 'О тебе слагают легенды у каждого костра степи. Даже лиса не врёт, когда их рассказывает.' },
+  { at: 100, icon: '♾️', name: 'АБСОЛЮТНЫЙ МАНУЛ', text: 'Выше только небо. Но и небо теперь твоё. Пушистость бесконечна.' },
+];
+
+/* Лиги рейтинга ЭЛО */
+const LEAGUES = [
+  { key: 'bronze', min: 0, icon: '🥉', name: 'Бронзовая лига', text: 'Начало пути. Манул верит в тебя. Немного.' },
+  { key: 'silver', min: 1100, icon: '🥈', name: 'Серебряная лига', text: 'Пальцы крепнут. Голуби начинают уважать.' },
+  { key: 'gold', min: 1300, icon: '🥇', name: 'Золотая лига', text: 'Золото! Суслики шепчутся при твоём появлении.' },
+  { key: 'plat', min: 1500, icon: '💠', name: 'Платиновая лига', text: 'Платина. Клики звенят, как металл.' },
+  { key: 'diamond', min: 1700, icon: '💎', name: 'Алмазная лига', text: 'Алмазные пальцы. Твёрже не бывает.' },
+  { key: 'master', min: 1900, icon: '🔮', name: 'Мастер арены', text: 'Ты кликаешь быстрее, чем манул моргает.' },
+  { key: 'legend', min: 2100, icon: '👑', name: 'Легенда арены', text: 'Высшая лига. О тебе слагают песни у костров степи.' },
+];
+const leagueOf = e => [...LEAGUES].reverse().find(l => (e || 0) >= l.min);
+const titleBadge = t => t === 'OWNER' ? '<span class="title-owner">OWNER</span>' : '';
+
+/* Секретные коды (хранятся в виде хэша, а не открытым текстом) */
+function hashCode(str) {
+  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const CODES = {
+  '1v3nrwsmxix': { id: 'owner', skin: 'owner', icon: '👑', theme: 'owner', title: 'ЛЕГЕНДАРНЫЙ ВЛАДЕЛЕЦ', text: 'Эксклюзивный скин владельца получен! Золото, пурпур, королевская корона и сияние, перед которым меркнут звёзды.', say: 'Теперь я выгляжу как настоящий владелец. Кланяйся.' },
+  '1w48blzkkss': { id: 'friend', skin: 'friend', icon: '🤝', theme: 'friend', title: 'ЛУЧШИЙ ДРУГ', text: 'Секретный скин для друзей получен! Шарф с сердечками, браслет дружбы и очень тёплый (для манула) взгляд.', say: 'Ладно. Ты мне друг. Только никому не говори.' },
+};
+
+const ACHS = [
+  { id: 'c1', icon: '👆', name: 'Первый тык', desc: 'Кликни по манулу', check: () => S.manual >= 1 },
+  { id: 'c100', icon: '💯', name: 'Сотня', desc: 'Заработай 100 кликов', check: () => S.total >= 100 },
+  { id: 'c1k', icon: '🔥', name: 'Тысяча пушинок', desc: 'Заработай 1 000 кликов', check: () => S.total >= 1e3 },
+  { id: 'c10k', icon: '⭐', name: 'Степная звезда', desc: 'Заработай 10 000 кликов', check: () => S.total >= 1e4 },
+  { id: 'c100k', icon: '🚀', name: 'Сто тысяч!', desc: 'Заработай 100 000 кликов', check: () => S.total >= 1e5 },
+  { id: 'c1m', icon: '💰', name: 'Миллионер степи', desc: 'Заработай 1 000 000 кликов', check: () => S.total >= 1e6 },
+  { id: 'c100m', icon: '🌌', name: 'Пушистый магнат', desc: 'Заработай 100 млн кликов', check: () => S.total >= 1e8 },
+  { id: 'm1000', icon: '🖐', name: 'Мозоль на пальце', desc: 'Сделай 1 000 кликов вручную', check: () => S.manual >= 1000 },
+  { id: 'm10000', icon: '🦾', name: 'Палец из стали', desc: 'Сделай 10 000 кликов вручную', check: () => S.manual >= 10000 },
+  { id: 'pigeon', icon: '🕊', name: 'Курлык-партнёр', desc: 'Найми голубя', check: () => ac_('pigeon') > 0 },
+  { id: 'capybara', icon: '🍊', name: 'Дзен достигнут', desc: 'Найми капибару', check: () => ac_('capybara') > 0 },
+  { id: 'suslik', icon: '📣', name: 'А-А-А-А-А!', desc: 'Найми суслика', check: () => ac_('suslik') > 0 },
+  { id: 'zoo', icon: '🦁', name: 'Степной зоопарк', desc: 'Найми хотя бы по одному каждому зверю', check: () => ANIMALS.every(a => ac_(a.id) > 0) },
+  { id: 'a50', icon: '🚢', name: 'Ноев ковчег', desc: 'Собери 50 зверей', check: () => totalAnimals() >= 50 },
+  { id: 'crit', icon: '💥', name: 'Испепеляющий взгляд', desc: 'Соверши критический клик', check: () => S.crits > 0 },
+  { id: 'combo', icon: '🎵', name: 'Мурчащий шторм', desc: 'Разгони комбо до максимума', check: () => false },
+  { id: 'yarn', icon: '🧶', name: 'Клубок удачи', desc: 'Поймай золотой клубок', check: () => S.yarns >= 1 },
+  { id: 'yarn10', icon: '🪢', name: 'Клубочник', desc: 'Поймай 10 золотых клубков', check: () => S.yarns >= 10 },
+  { id: 'upg50', icon: '🛠', name: 'Инженер пушистости', desc: 'Купи 50 уровней улучшений', check: () => Object.values(S.upg).reduce((a, b) => a + b, 0) >= 50 },
+  { id: 'skin1', icon: '🎨', name: 'Новый образ', desc: 'Открой первый скин', check: () => S.skins.length > 1 },
+  { id: 'allskins', icon: '🌈', name: 'Модный приговор', desc: 'Разблокируй все скины', check: () => SKINS.filter(s => s.id !== 'legend' && !s.code).every(s => S.skins.includes(s.id)) },
+  { id: 'offline', icon: '🛌', name: 'Пока тебя не было', desc: 'Получи доход за время отсутствия', check: () => false },
+  { id: 'sun', icon: '☀️', name: 'Солнцепоклонник', desc: 'Уважь солнце степи', secret: true, check: () => S.sun >= 10 },
+  { id: 'levi', icon: '🐉', name: 'Левиафан пробудился', desc: 'Сделай 50 000 кликов вручную • открывает скин', check: () => S.manual >= 50000 },
+  { id: 'hen', icon: '🐔', name: 'Золотая несушка', desc: 'Поймай 25 золотых клубков • открывает скин', check: () => S.yarns >= 25 },
+  { id: 'win1', icon: '⚔️', name: 'Первая победа', desc: 'Победи в бою 1 на 1', check: () => S.wins >= 1 },
+  { id: 'win10', icon: '🥇', name: 'Чемпион арены', desc: 'Победи в 10 боях 1 на 1', check: () => S.wins >= 10 },
+  { id: 'lgGold', icon: '🏅', name: 'Золотые пальцы', desc: 'Достигни Золотой лиги (1300 ЭЛО)', check: () => S.eloPeak >= 1300 },
+  { id: 'lgLegend', icon: '👑', name: 'Легенда арены', desc: 'Достигни 2100 ЭЛО', check: () => S.eloPeak >= 2100 },
+  { id: 'max50', icon: '🏟', name: 'Полный штат', desc: `Найми ${50} зверей одного вида`, check: () => ANIMALS.some(a => ac_(a.id) >= 50) },
+  { id: 'reb1', icon: '♻️', name: 'Новая жизнь', desc: 'Соверши первое перерождение', check: () => S.rebirths >= 1 },
+  { id: 'reb10', icon: '🌌', name: 'Колесо сансары', desc: 'Соверши 10 перерождений', check: () => S.rebirths >= 10 },
+  { id: 'reb100', icon: '♾️', name: 'Абсолютный', desc: 'Соверши 100 перерождений', check: () => S.rebirths >= 100 },
+  { id: 'soulmax', icon: '💜', name: 'Душа нараспашку', desc: 'Прокачай улучшение душ до максимума', check: () => SOUL_UPG.some(u => sl(u.id) >= u.max) },
+  { id: 'code', icon: '🎁', name: 'Хранитель тайн', desc: 'Активируй секретный код', secret: true, check: () => S.codes.length > 0 },
+  { id: 'lord', icon: '👑', name: 'Повелитель манулов', desc: 'Достигни вершины манульной цивилизации', check: () => S.finaleSeen },
+];
+
+const CHAPTERS = [
+  { at: 100, title: 'Глава I. Знакомство', text: 'Манул приоткрыл один глаз. Ты тыкаешь в него пальцем. Он недоволен. Но клики — это клики.' },
+  { at: 1e3, title: 'Глава II. Первые слухи', text: 'Голуби на проводах обсуждают странное существо, которое тычет в манула. Один голубь уже предложил сотрудничество за крошки.' },
+  { at: 1e4, title: 'Глава III. Степной стартап', text: 'Манул зарегистрировал ООО «Пушистые Клики». Уставной капитал: 10 000 кликов и одно очень недовольное лицо.' },
+  { at: 1e5, title: 'Глава IV. Культ пушистости', text: 'У манула появились последователи. Они носят шапки-ушанки и молча смотрят на закат. Манул одобряет. Молча.' },
+  { at: 1e6, title: 'Глава V. Миллионер степи', text: '«Манул стал миллионером. Говорит, что ничего не изменилось. Врёт — купил второй камень для лежания», — сообщают Степные Новости.' },
+  { at: 1e7, title: 'Глава VI. Пророчество суслика', text: 'Далеко в степи раздался крик суслика. Старейшины говорят: это знак. Пушистость однажды достигнет небес.' },
+  { at: 1e8, title: 'Глава VII. Посольства', text: 'Манулы Монголии, Тибета и Алтая прислали делегации. Переговоры прошли в тёплой, молчаливой и взаимно осуждающей атмосфере.' },
+  { at: 5e8, title: 'Глава VIII. Небо трещит', text: 'Пушистость степи превысила все допустимые нормы. Звёзды стали ближе. Манул смотрит вверх. Что-то грядёт…' },
+  { at: 1e12, title: 'Эпилог. Манульная Вселенная', text: 'Галактики выстроились в форме недовольной морды. Учёные назвали это «Туманность Манула». Манул назвал это «нормально».' },
+];
+
+const NEWS = [
+  'Учёные: манул на 87% состоит из пуха и на 13% из недовольства',
+  'Голубь открыл крипто-биржу «КурлыкКоин». Курс — три крошки за клик',
+  'Суслик снова закричал. Причины выясняются. Суслик продолжает кричать',
+  'Капибара отказалась давать интервью, сославшись на дзен',
+  'Енот замечен у банкомата. Полоскал купюры',
+  'Сова работает третью ночную смену подряд. Профсоюз в ярости',
+  'Лиса утверждает, что все клики «просто пришли сами»',
+  'Манул отказался от звания «самый милый кот». «Я не милый», — заявил он',
+  'Шиншилла приняла пылевую ванну. Пыль в восторге',
+  'Синоптики: завтра в степи пушистость до 100%, местами осуждение',
+  'Местный житель тыкнул в манула тысячу раз. Манул: «Запомнил»',
+  'Рынок пуха растёт третий квартал подряд',
+  'Сенсация: манул улыбнулся! Позже выяснилось — зевал',
+  'В степи открылся первый лежачий камень премиум-класса',
+  'Голуби требуют повышения крошечной ставки',
+  'Эксперты подтверждают: золотые клубки — не миф',
+  'Суслик дал концерт. Все оглохли, но было красиво',
+  'Мемы с манулом признаны национальным достоянием степи',
+  'Солнце в степи жалуется на недостаток внимания',
+  'Манул впервые за 10 лет сменил выражение лица. Ошибка, показалось',
+];
+
+const IDLE_LINES = ['Ну и?', 'Я не толстый. Я пушистый.', 'Кликай, смертный.', 'Мне холодно. Купи пушистость.', 'Ты опять тут?', 'Я смотрю на тебя с осуждением.', 'Где мои голуби?', '…', 'Мур. Это не значит, что ты мне нравишься.', 'Степь большая, а клики маленькие.', 'Я древнее домашних котов. Уважай.', 'У меня круглые зрачки. Как и я сам.', 'Пальчик устал? А мне всё равно.'];
+const CLICK_LINES = ['Ай!', 'Эй!', 'Ещё раз — и я задумаюсь.', 'Ладно, ладно.', 'Мррр…', 'Нежнее!', 'Пф.', 'Это щекотно. Мне не нравится. Продолжай.'];
+
+/* =========================================================
+   СОСТОЯНИЕ И СОХРАНЕНИЕ
+   ========================================================= */
+function defaultState() {
+  return { clicks: 0, total: 0, manual: 0, upg: {}, ani: {}, skins: ['default'], skin: 'default', ach: [], chapters: [],
+    sun: 0, yarns: 0, crits: 0, finaleSeen: false, sound: true, buyMode: 1, lastSave: Date.now(), played: 0,
+    run: 0, rebirths: 0, souls: 0, soul: {}, codes: [], nick: '', wins: 0, losses: 0, battles: 0, elo: 1000, eloPeak: 1000, ownerKey: '' };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw), s = Object.assign(defaultState(), d);
+      if (d.run === undefined) s.run = s.total;            // старые сохранения: весь прогресс — текущий круг
+      for (const k in s.ani) s.ani[k] = Math.min(s.ani[k], 50); // новый лимит зверей
+      return s;
+    }
+  } catch (e) { console.warn('Не удалось загрузить сохранение', e); }
+  return defaultState();
+}
+let S = load();
+let noSave = false;
+function save() {
+  if (noSave) return;
+  S.lastSave = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { console.warn('Не удалось сохранить', e); }
+}
+
+/* =========================================================
+   ЭКОНОМИКА
+   ========================================================= */
+const ul = id => S.upg[id] || 0;
+const ac_ = id => S.ani[id] || 0;
+const sl = id => S.soul[id] || 0;
+const has = id => S.ach.includes(id);
+const totalAnimals = () => ANIMALS.reduce((s, a) => s + ac_(a.id), 0);
+let buffs = []; // {kind:'all'|'click', mult, until, label}
+function buffMult(kind) { const now = Date.now(); let m = 1; for (const b of buffs) if (b.kind === kind && b.until > now) m *= b.mult; return m; }
+function globalMult() {
+  return (1 + ul('fluff') * 0.15) * (1 + S.ach.length * 0.02) * (1 + (S.skins.length - 1) * 0.05) * (S.finaleSeen ? 3 : 1)
+    * (1 + sl('rich') * 0.15) * Math.pow(1.25, sl('cosmic'));
+}
+function baseCps() {
+  let an = 0;
+  for (const A of ANIMALS) an += ac_(A.id) * A.cps;
+  return (ul('auto') * 2 + an * (1 + ul('meme') * 0.25)) * globalMult() * (1 + sl('fast') * 0.1);
+}
+const cps = () => baseCps() * buffMult('all');
+const clickPower = () => (1 + ul('power') + ul('paws') * 8) * (1 + sl('paw') * 0.1) * globalMult() * buffMult('all') * buffMult('click') + cps() * ul('tea') * 0.02;
+const critChance = () => ul('glare') * 0.04 + sl('luck') * 0.02;
+const upgCost = U => Math.ceil(U.base * Math.pow(U.g, ul(U.id)));
+function aniCost(A, n) { const r = 1.15; return Math.ceil(A.base * Math.pow(r, ac_(A.id)) * (Math.pow(r, n) - 1) / (r - 1)); }
+const ANI_MAX = 50; // максимум зверей одного вида
+const aniLeft = A => Math.max(0, ANI_MAX - ac_(A.id));
+function aniMax(A) { const r = 1.15, first = A.base * Math.pow(r, ac_(A.id)); return Math.min(aniLeft(A), Math.max(0, Math.floor(Math.log(S.clicks * (r - 1) / first + 1) / Math.log(r)))); }
+function buyAmount(A) {
+  const left = aniLeft(A);
+  if (left <= 0) return 0;
+  return S.buyMode === 'max' ? Math.max(1, aniMax(A)) : Math.min(+S.buyMode, left);
+}
+function earn(x) { S.clicks += x; S.total += x; S.run += x; }
+
+/* =========================================================
+   ЗВУК (синтезируется через Web Audio — без внешних файлов)
+   ========================================================= */
+let actx = null, master = null;
+function ac() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = 0.7; master.connect(actx.destination); }
+    catch (e) { return null; }
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur, type = 'sine', vol = 0.15, when = 0, slideTo = 0, attack = 0.008, force = false) {
+  if (!S.sound && !force) return;
+  const a = ac(); if (!a) return;
+  const t = a.currentTime + when;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+const sfx = {
+  click() { const f = 420 + Math.random() * 140; tone(f, 0.09, 'sine', 0.17, 0, f * 1.9); tone(f / 2, 0.05, 'triangle', 0.05); },
+  crit() { tone(160, 0.28, 'square', 0.07, 0, 55); tone(880, 0.22, 'triangle', 0.12, 0.02, 1500); },
+  buy() { tone(660, 0.1, 'triangle', 0.14); tone(990, 0.16, 'triangle', 0.14, 0.07); },
+  nope() { tone(200, 0.12, 'square', 0.04, 0, 140); },
+  ach() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'triangle', 0.13, i * 0.08)); },
+  yarn() { [1175, 1480, 1760, 2349].forEach((f, i) => tone(f, 0.18, 'sine', 0.1, i * 0.05)); },
+  story() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.6, 'triangle', 0.1, i * 0.15, 0, 0.05)); },
+  scream() { tone(640, 0.9, 'sawtooth', 0.03, 0, 860, 0.05); tone(655, 0.9, 'square', 0.015, 0, 880, 0.05); },
+  purr() { for (let i = 0; i < 6; i++) tone(48 + Math.random() * 6, 0.12, 'sawtooth', 0.05, i * 0.1); },
+  sun() { tone(700 + S.sun * 70, 0.15, 'sine', 0.1, 0, 900 + S.sun * 70); },
+  fanfare() { [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.45, 'triangle', 0.12, i * 0.09)); tone(130, 0.8, 'sine', 0.15, 0, 0, 0.02); },
+  rebirth() { tone(200, 1.6, 'sine', 0.15, 0, 1600, 0.05); tone(300, 1.6, 'triangle', 0.06, 0.1, 2400, 0.05); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.5, 'sine', 0.08, 1 + i * 0.1)); },
+  code() { [659, 784, 988, 1319, 1568, 1976].forEach((f, i) => tone(f, 0.35, 'sine', 0.1, i * 0.07)); },
+  boom() { tone(90, 0.5, 'sine', 0.18, 0, 30, 0.005, true); tone(2400, 0.35, 'triangle', 0.02, 0, 700, 0.005, true); },
+};
+/* Финальная музыка: торжественный марш C–G–Am–F */
+let musicTimer = null;
+function startMusic() {
+  if (!S.sound || !ac()) return;
+  const beat = 60 / 96;
+  const prog = [[261.63, 329.63, 392.0], [196.0, 246.94, 293.66], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63]];
+  const mel = [[523.25, 659.25, 783.99, 659.25], [587.33, 493.88, 587.33, 783.99], [659.25, 523.25, 440.0, 523.25], [698.46, 659.25, 587.33, 783.99]];
+  let bar = 0;
+  const playBar = () => {
+    if (!S.sound) return;
+    const i = bar % 4;
+    prog[i].forEach(f => tone(f, beat * 4, 'triangle', 0.05, 0, 0, 0.3, true));
+    tone(prog[i][0] / 2, beat * 4, 'sine', 0.12, 0, 0, 0.02, true);
+    mel[i].forEach((f, k) => tone(f * (bar >= 4 ? 2 : 1) / (bar >= 4 ? 2 : 1), beat * 0.95, 'square', 0.035, k * beat, 0, 0.01, true));
+    for (let k = 0; k < 4; k++) tone(120, 0.18, 'sine', 0.16, k * beat, 40, 0.003, true);
+    if (bar % 2 === 1) [1568, 1976, 2349].forEach((f, k) => tone(f, 0.3, 'sine', 0.025, beat * 3 + k * 0.08, 0, 0.01, true));
+    bar++;
+  };
+  playBar();
+  musicTimer = setInterval(playBar, beat * 4 * 1000);
+}
+function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+
+/* =========================================================
+   РИСУЕМ МАНУЛА (SVG генерируется кодом)
+   ========================================================= */
+function fluff(cx, cy, rx, ry, n, amp, seed = 0) {
+  const pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) / n * Math.PI * 2, p = pts[(i + 1) % n], k = amp * (0.6 + 0.8 * pr(i + seed));
+    d += ` Q${(cx + Math.cos(a) * (rx + k)).toFixed(1)} ${(cy + Math.sin(a) * (ry + k)).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+function hairs(cx, cy, rx, ry, n, len, seed) {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) / n * Math.PI * 2, r1 = 0.8 + 0.12 * pr(i + seed);
+    const x1 = cx + Math.cos(a) * rx * r1, y1 = cy + Math.sin(a) * ry * r1;
+    const x2 = cx + Math.cos(a + 0.07) * (rx * r1 - len), y2 = cy + Math.sin(a + 0.07) * (ry * r1 - len);
+    d += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+  return d;
+}
+const STAR = 'M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3Z';
+const HEART = 'M0 -3 C-5 -11 -14 -5 -8 2 L0 9 L8 2 C14 -5 5 -11 0 -3Z';
+/* Чешуя костюма Левиафана: на боках тела и на капюшоне */
+const LEVI_SCALES = (() => {
+  let out = '';
+  for (let row = 0; row < 5; row++) {
+    const y = 272 + row * 22;
+    for (let x = 74 + (row % 2) * 11; x < 330; x += 22) {
+      if (Math.abs(x + 11 - 200) < 74) continue;
+      const nx = (x + 11 - 200) / 132, ny = (y - 318) / 80;
+      if (nx * nx + ny * ny > 0.92) continue;
+      out += `<path d="M${x} ${y} q11 12 22 0" stroke="#0e3a3f" stroke-width="3" fill="#2a8a86" opacity=".85"/>`;
+    }
+  }
+  return out;
+})();
+const LEVI_HOOD_SCALES = (() => {
+  let d = '';
+  for (let row = 0; row < 3; row++) {
+    const y = 70 + row * 20, half = 70 + row * 22;
+    for (let x = 200 - half + (row % 2) * 10; x < 200 + half - 10; x += 20) d += `M${x} ${y} q10 10 20 0 `;
+  }
+  return d;
+})();
+const MANUL_GEOM = {
+  head: fluff(200, 182, 126, 94, 28, 13, 1), ruff: fluff(200, 230, 142, 52, 24, 16, 7), body: fluff(200, 318, 138, 82, 30, 12, 3),
+  tail: fluff(330, 300, 30, 86, 18, 7, 5), collar: fluff(200, 270, 112, 22, 22, 8, 9),
+  hHead: hairs(200, 182, 126, 94, 34, 9, 2), hBody: hairs(200, 318, 138, 82, 30, 9, 4),
+};
+function buildManul(p) {
+  const G = MANUL_GEOM;
+  const eye = (cx, side) => `
+    <g class="eye">
+      <circle cx="${cx}" cy="190" r="33" fill="var(--light)"/>
+      <circle cx="${cx}" cy="190" r="28" fill="url(#${p}eye)" stroke="var(--stripe)" stroke-width="3.5"/>
+      <g class="pupil"><circle cx="${cx}" cy="192" r="13" fill="#140d08"/><circle cx="${cx - 8}" cy="181" r="6.5" fill="#fff"/><circle cx="${cx + 7}" cy="198" r="3" fill="#fff" opacity=".8"/></g>
+      <g clip-path="url(#${p}c${side})"><g transform="rotate(${side === 'l' ? 14 : -14} ${cx} 190)"><g class="lid"><rect x="${cx - 45}" y="120" width="90" height="80" fill="var(--fur)"/><rect x="${cx - 45}" y="196" width="90" height="5" fill="var(--stripe)"/></g></g></g>
+    </g>`;
+  const cosmicStars = [[150, 120, 2.5], [250, 110, 2], [120, 170, 1.8], [285, 160, 2.4], [200, 105, 1.6], [110, 300, 2.5], [290, 310, 2], [150, 350, 1.8], [250, 345, 2.2], [330, 260, 2], [80, 330, 1.6], [230, 140, 1.5], [170, 145, 1.4]]
+    .map(([x, y, r], i) => `<circle class="tw2" cx="${x}" cy="${y}" r="${r}" fill="#fff" style="animation-delay:${(i * 0.37) % 2}s"/>`).join('');
+  const sparkles = [[60, 90, 1], [345, 115, .8], [55, 300, .9], [350, 255, 1.1], [200, 22, .7], [100, 200, .6], [310, 380, .8]]
+    .map(([x, y, s], i) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="tw" d="${STAR}" fill="#fff6b0" style="animation-delay:${i * 0.23}s"/></g>`).join('');
+  return `<svg class="manul-svg" viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="${p}sh" cx="40%" cy="28%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+    <radialGradient id="${p}eye" cx="45%" cy="38%" r="62%"><stop offset="0" style="stop-color:var(--eye)"/><stop offset="1" style="stop-color:var(--eye2)"/></radialGradient>
+    <clipPath id="${p}cl"><circle cx="152" cy="190" r="29.6"/></clipPath>
+    <clipPath id="${p}cr"><circle cx="248" cy="190" r="29.6"/></clipPath>
+    <radialGradient id="${p}og"><stop offset="0" stop-color="#fff3a0" stop-opacity=".95"/><stop offset=".5" stop-color="#c86bff" stop-opacity=".55"/><stop offset="1" stop-color="#c86bff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g class="acc g-owner"><path d="M78 248 Q46 360 26 418 L374 418 Q354 360 322 248Z" fill="#5a1d8f"/><path d="M78 248 Q56 340 44 402 L78 402 Q88 330 108 258Z" fill="#7b2cbf"/><path d="M322 248 Q344 340 356 402 L322 402 Q312 330 292 258Z" fill="#7b2cbf"/><path d="M26 418 L374 418 L370 400 L30 400Z" fill="#ffd24a"/>
+    <g fill="#fff6b0"><path transform="translate(70 409) scale(.45)" d="${STAR}"/><path transform="translate(150 409) scale(.45)" d="${STAR}"/><path transform="translate(250 409) scale(.45)" d="${STAR}"/><path transform="translate(330 409) scale(.45)" d="${STAR}"/></g></g>
+  <g class="acc g-king"><path d="M82 250 Q52 360 30 418 L370 418 Q348 360 318 250Z" fill="#c8243c"/><path d="M82 250 Q60 340 48 400 L80 400 Q90 330 110 260Z" fill="#a51b30"/><path d="M30 418 L370 418 L366 402 L34 402Z" fill="#fff"/><g fill="#222"><circle cx="70" cy="410" r="3"/><circle cx="140" cy="410" r="3"/><circle cx="260" cy="410" r="3"/><circle cx="330" cy="410" r="3"/></g></g>
+  <g class="tail"><g transform="rotate(28 330 300)">
+    <path d="${G.tail}" fill="var(--fur)"/><path d="${G.tail}" fill="url(#${p}sh)"/>
+    <g stroke="var(--stripe)" stroke-width="9" fill="none" stroke-linecap="round"><path d="M303 262 Q330 272 357 262"/><path d="M300 292 Q330 302 360 292"/><path d="M301 322 Q330 332 359 322"/></g>
+    <ellipse cx="330" cy="228" rx="27" ry="17" fill="var(--stripe)"/>
+    <g class="acc g-leviathan"><path d="M330 232 L292 182 L318 196 L330 160 L342 196 L368 182Z" fill="#1f8a8a" stroke="#0e3a3f" stroke-width="3" stroke-linejoin="round"/><path d="M330 228 L330 172" stroke="#7df9ff" stroke-width="2" opacity=".6"/></g>
+    <g class="acc g-chicken"><path d="M330 232 Q300 186 312 160 Q326 192 330 204 Q334 180 352 162 Q356 196 336 230Z" fill="#fff" stroke="#e2c48c" stroke-width="3"/><path d="M330 230 Q318 200 322 178" stroke="#d39a3a" stroke-width="2" fill="none"/></g>
+  </g></g>
+  <path d="${G.body}" fill="var(--fur)"/>
+  <path d="${G.body}" fill="url(#${p}sh)"/>
+  <ellipse cx="200" cy="335" rx="80" ry="58" fill="var(--light)" opacity=".92"/>
+  <path d="${G.hBody}" stroke="var(--dark)" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
+  <g stroke="var(--stripe)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".45"><path d="M92 290 Q100 312 94 336"/><path d="M112 282 Q122 306 116 332"/><path d="M308 290 Q300 312 306 336"/><path d="M288 282 Q278 306 284 332"/></g>
+  <g class="acc g-gold"><path d="M168 262 L200 300 L232 262" stroke="#b07800" stroke-width="4" fill="none"/><circle cx="200" cy="306" r="19" fill="#ffd84d" stroke="#b07800" stroke-width="4"/><text x="200" y="314" text-anchor="middle" font-size="21" font-weight="900" fill="#b07800" font-family="Arial">М</text></g>
+  <g class="acc g-ice"><path d="M108 262 Q200 302 292 262 L294 284 Q200 324 106 284Z" fill="#5ab4e0"/><path d="M250 288 L272 350 L246 354 L234 294Z" fill="#4aa0cc"/><path d="M118 276 Q200 312 282 276" stroke="#fff" stroke-width="3" stroke-dasharray="6 8" fill="none"/></g>
+  <g class="paws">
+    <ellipse cx="150" cy="388" rx="37" ry="23" fill="var(--light)"/><ellipse cx="250" cy="388" rx="37" ry="23" fill="var(--light)"/>
+    <path d="M137 399 v-10 M150 401 v-12 M163 399 v-10 M237 399 v-10 M250 401 v-12 M263 399 v-10" stroke="var(--dark)" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g class="acc g-leviathan">${LEVI_SCALES}</g>
+  <g class="acc g-chicken">
+    <path d="M118 268 Q58 278 60 332 Q76 322 84 342 Q94 326 104 344 Q112 322 126 332Z" fill="#fff" stroke="#e2c48c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M282 268 Q342 278 340 332 Q324 322 316 342 Q306 326 296 344 Q288 322 274 332Z" fill="#fff" stroke="#e2c48c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M78 300 q14 -6 26 2 M300 300 q-14 -6 -26 2" stroke="#e2c48c" stroke-width="2.5" fill="none"/>
+    <path d="M136 404 l-10 12 M150 406 l0 14 M164 404 l10 12 M236 404 l-10 12 M250 406 l0 14 M264 404 l10 12" stroke="#ff9f1a" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g class="acc g-friend">
+    <path d="M108 262 Q200 302 292 262 L294 286 Q200 326 106 286Z" fill="#ff7fb0"/>
+    <path d="M114 272 Q200 308 286 272" stroke="#fff" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round" fill="none"/>
+    <path d="M150 292 L130 354 L158 358 L170 298Z" fill="#ff6aa2"/>
+    <path d="M134 356 l-2 10 M143 357 l0 10 M152 358 l2 10" stroke="#ff6aa2" stroke-width="3.5" stroke-linecap="round"/>
+    <g fill="#fff"><path transform="translate(176 284) scale(.85)" d="${HEART}"/><path transform="translate(224 284) scale(.85)" d="${HEART}"/><path transform="translate(144 318) scale(.7)" d="${HEART}"/></g>
+    <path d="M116 380 Q150 394 184 380" stroke="#7fd8ff" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="125" cy="384" r="5" fill="#ff7fb0"/><circle cx="139" cy="388" r="5" fill="#ffd24a"/><circle cx="153" cy="389" r="5" fill="#fff"/><circle cx="167" cy="388" r="5" fill="#b58cff"/><circle cx="179" cy="384" r="5" fill="#ff7fb0"/>
+  </g>
+  <g class="acc g-king"><path d="${G.collar}" fill="#fff"/><g fill="#222"><circle cx="128" cy="268" r="3"/><circle cx="165" cy="278" r="3"/><circle cx="200" cy="282" r="3"/><circle cx="235" cy="278" r="3"/><circle cx="272" cy="268" r="3"/></g></g>
+  <g class="acc g-owner"><path d="${G.collar}" fill="#ffd24a" stroke="#a86b00" stroke-width="3"/><circle cx="200" cy="284" r="12" fill="#b44dff" stroke="#fff6b0" stroke-width="3"/><circle cx="196" cy="280" r="3.5" fill="#fff"/></g>
+  <g class="acc g-glasses"><path d="M178 268 L200 280 L178 292Z M222 268 L200 280 L222 292Z" fill="#d6304a"/><circle cx="200" cy="280" r="6" fill="#a81f36"/></g>
+  <g class="head">
+    <g><g class="ear"><path d="M76 152 Q60 92 112 96 Q134 110 129 140Z" fill="var(--fur)"/><path d="M87 141 Q79 106 110 106 Q121 116 119 133Z" fill="var(--dark)"/></g></g>
+    <g transform="translate(400 0) scale(-1 1)"><g class="ear"><path d="M76 152 Q60 92 112 96 Q134 110 129 140Z" fill="var(--fur)"/><path d="M87 141 Q79 106 110 106 Q121 116 119 133Z" fill="var(--dark)"/></g></g>
+    <g class="acc g-leviathan"><g fill="#1f8a8a" stroke="#0e3a3f" stroke-width="3" stroke-linejoin="round">
+      <path d="M96 150 L24 112 L52 158 L12 176 L56 192 L22 222 L102 208Z"/><path d="M304 150 L376 112 L348 158 L388 176 L344 192 L378 222 L298 208Z"/></g>
+      <path d="M90 162 L40 140 M88 182 L34 178 M92 200 L44 212 M310 162 L360 140 M312 182 L366 178 M308 200 L356 212" stroke="#7df9ff" stroke-width="2" opacity=".55"/></g>
+    <path d="${G.ruff}" fill="var(--light)"/>
+    <path d="${G.head}" fill="var(--fur)"/>
+    <path d="${G.head}" fill="url(#${p}sh)"/>
+    <path d="${G.hHead}" stroke="var(--dark)" stroke-width="2.2" stroke-linecap="round" opacity=".35"/>
+    <g fill="var(--stripe)"><circle cx="170" cy="120" r="4.5"/><circle cx="185" cy="114" r="4.5"/><circle cx="200" cy="112" r="4.5"/><circle cx="215" cy="114" r="4.5"/><circle cx="230" cy="120" r="4.5"/>
+      <circle cx="178" cy="133" r="3.5"/><circle cx="192" cy="129" r="3.5"/><circle cx="208" cy="129" r="3.5"/><circle cx="222" cy="133" r="3.5"/><circle cx="200" cy="144" r="3"/></g>
+    <g stroke="var(--light)" stroke-width="6" fill="none" stroke-linecap="round"><path d="M122 156 Q152 142 182 156"/><path d="M218 156 Q248 142 278 156"/></g>
+    <g stroke="var(--stripe)" stroke-width="5" fill="none" stroke-linecap="round"><path d="M118 207 Q100 214 82 205"/><path d="M122 224 Q102 235 86 228"/><path d="M282 207 Q300 214 318 205"/><path d="M278 224 Q298 235 314 228"/></g>
+    <g class="acc g-owner"><circle class="tw2" cx="152" cy="190" r="48" fill="url(#${p}og)"/><circle class="tw2" cx="248" cy="190" r="48" fill="url(#${p}og)" style="animation-delay:.6s"/></g>
+    ${eye(152, 'l')}${eye(248, 'r')}
+    <g class="happyEyes" fill="none" stroke="var(--stripe)" stroke-width="7" stroke-linecap="round"><path d="M128 198 Q152 168 176 198"/><path d="M224 198 Q248 168 272 198"/></g>
+    <ellipse cx="200" cy="254" rx="30" ry="20" fill="var(--light)"/>
+    <circle cx="181" cy="234" r="22" fill="var(--light)"/><circle cx="219" cy="234" r="22" fill="var(--light)"/>
+    <ellipse cx="122" cy="230" rx="16" ry="9" fill="#ff8fa3" opacity=".3"/><ellipse cx="278" cy="230" rx="16" ry="9" fill="#ff8fa3" opacity=".3"/>
+    <g class="mouthOpen"><ellipse cx="200" cy="246" rx="11" ry="13" fill="#5a1f22"/><ellipse cx="200" cy="253" rx="7" ry="5" fill="#e27a8a"/></g>
+    <path class="mouth" d="M200 229 Q200 242 186 244 M200 229 Q200 242 214 244" stroke="var(--stripe)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M188 216 Q200 209 212 216 Q207 228 200 230 Q193 228 188 216Z" fill="var(--nose)"/>
+    <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M168 236 L96 224"/><path d="M168 242 L98 246"/><path d="M232 236 L304 224"/><path d="M232 242 L302 246"/></g>
+    <g class="acc g-glasses"><circle cx="152" cy="190" r="38" fill="rgba(190,230,255,.18)" stroke="#2a1a10" stroke-width="7"/><circle cx="248" cy="190" r="38" fill="rgba(190,230,255,.18)" stroke="#2a1a10" stroke-width="7"/><path d="M189 186 Q200 176 211 186" stroke="#2a1a10" stroke-width="7" fill="none"/><path d="M114 184 L80 170 M286 184 L320 170" stroke="#2a1a10" stroke-width="6" stroke-linecap="round"/><path d="M130 174 l14 -9 M226 174 l14 -9" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></g>
+    <g class="acc g-ice"><g fill="#e8fbff" stroke="#7fd0ef" stroke-width="3" stroke-linejoin="round"><path d="M148 102 L160 54 L174 98Z"/><path d="M186 94 L200 34 L214 94Z"/><path d="M226 98 L240 54 L252 102Z"/><path d="M84 160 L66 132 L94 146Z"/><path d="M316 160 L334 132 L306 146Z"/></g></g>
+    <g class="acc g-legend"><path d="M200 140 L210 152 L200 164 L190 152Z" fill="#7df9ff" stroke="#fff" stroke-width="2"/></g>
+    <g class="acc g-king"><g transform="rotate(-8 200 70)"><path d="M146 104 L136 46 L172 76 L200 32 L228 76 L264 46 L254 104 Q200 92 146 104Z" fill="#ffcc33" stroke="#b07800" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="34" r="7" fill="#ff4d6d"/><circle cx="136" cy="46" r="6" fill="#4dc3ff"/><circle cx="264" cy="46" r="6" fill="#4dc3ff"/><circle cx="200" cy="88" r="8" fill="#ff4d6d"/><circle cx="170" cy="94" r="5" fill="#46d17a"/><circle cx="230" cy="94" r="5" fill="#46d17a"/></g></g>
+    <g class="acc g-leviathan">
+      <g fill="#167b7b" stroke="#0e3a3f" stroke-width="3" stroke-linejoin="round"><path d="M164 52 L172 14 L184 46Z"/><path d="M190 42 L200 2 L210 42Z"/><path d="M216 46 L228 14 L236 52Z"/></g>
+      <path d="M86 146 Q92 58 200 38 Q308 58 314 146 Q262 120 200 122 Q138 120 86 146Z" fill="#2a8a86" stroke="#0e3a3f" stroke-width="4" stroke-linejoin="round"/>
+      <path d="${LEVI_HOOD_SCALES}" stroke="#165a5c" stroke-width="2.5" fill="none" opacity=".8"/>
+      <g fill="#fff" stroke="#0e3a3f" stroke-width="1.5"><path d="M112 134 l7 18 l7 -16Z"/><path d="M138 125 l6 15 l6 -14Z"/><path d="M250 125 l6 14 l6 -15Z"/><path d="M274 134 l7 16 l7 -18Z"/><path d="M188 121 l6 12 l6 -12Z"/><path d="M206 121 l6 12 l6 -12Z"/></g>
+      <g class="leviEye"><ellipse cx="146" cy="82" rx="17" ry="11" fill="#d6ff4a" stroke="#0e3a3f" stroke-width="3"/><ellipse cx="146" cy="82" rx="3.5" ry="10" fill="#0e1a10"/>
+        <ellipse cx="254" cy="82" rx="17" ry="11" fill="#d6ff4a" stroke="#0e3a3f" stroke-width="3"/><ellipse cx="254" cy="82" rx="3.5" ry="10" fill="#0e1a10"/></g>
+      <circle cx="188" cy="52" r="3.5" fill="#0e3a3f"/><circle cx="212" cy="52" r="3.5" fill="#0e3a3f"/>
+    </g>
+    <g class="acc g-chicken">
+      <path d="M166 104 Q154 74 176 70 Q178 44 200 52 Q216 32 230 60 Q254 58 244 104 Q204 92 166 104Z" fill="#ff3b3b" stroke="#b81d1d" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M180 92 Q182 76 192 72 M214 88 Q220 74 230 72" stroke="#ff8a8a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M176 214 Q200 198 224 214 L200 242Z" fill="#ffb020" stroke="#d47f00" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M182 216 Q200 210 218 216" stroke="#ffd98a" stroke-width="3" fill="none"/>
+      <path d="M193 240 Q184 262 200 270 Q216 262 207 240Z" fill="#ff3b3b" stroke="#b81d1d" stroke-width="3"/>
+    </g>
+    <g class="acc g-owner"><g class="ocrown">
+      <path d="M150 86 Q200 4 250 86" fill="#7b2cbf" stroke="#a86b00" stroke-width="4"/>
+      <path d="M134 110 L122 50 L158 80 L178 36 L200 68 L222 36 L242 80 L278 50 L266 110 Q200 96 134 110Z" fill="#ffd24a" stroke="#a86b00" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M134 110 Q200 96 266 110 L264 124 Q200 110 136 124Z" fill="#7b2cbf" stroke="#a86b00" stroke-width="3"/>
+      <circle cx="200" cy="20" r="10" fill="#ffd24a" stroke="#a86b00" stroke-width="3"/>
+      <path d="M200 -6 v16 M192 2 h16" stroke="#ffd24a" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="122" cy="50" r="7" fill="#ff4d9d" stroke="#fff6b0" stroke-width="2"/><circle cx="178" cy="36" r="7" fill="#7df9ff" stroke="#fff6b0" stroke-width="2"/>
+      <circle cx="222" cy="36" r="7" fill="#7df9ff" stroke="#fff6b0" stroke-width="2"/><circle cx="278" cy="50" r="7" fill="#ff4d9d" stroke="#fff6b0" stroke-width="2"/>
+      <circle cx="166" cy="112" r="6" fill="#ffd24a"/><circle cx="234" cy="112" r="6" fill="#ffd24a"/>
+      <path d="M200 97 L211 108 L200 121 L189 108Z" fill="#ff2e6e" stroke="#fff6b0" stroke-width="2"/>
+      <path d="M146 96 l8 -30" stroke="#fff8d0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    </g></g>
+  </g>
+  <g class="acc g-owner">${sparkles}</g>
+  <g class="acc g-friend">${[[66, 110, '#ff7fb0'], [338, 122, '#7fd8ff'], [56, 292, '#7fd8ff'], [346, 268, '#ff7fb0'], [200, 26, '#ff7fb0'], [104, 196, '#ffd24a']]
+    .map(([x, y, c], i) => `<g transform="translate(${x} ${y}) scale(1.5)"><path class="tw" d="${HEART}" fill="${c}" style="animation-delay:${i * 0.27}s"/></g>`).join('')}</g>
+  <g class="acc g-cosmic">${cosmicStars}<ellipse class="ringdash" cx="200" cy="215" rx="190" ry="42" fill="none" stroke="#7df9ff" stroke-width="4" opacity=".55" transform="rotate(-14 200 215)" stroke-dasharray="12 10"/></g>
+  <g class="acc g-gold">${sparkles}</g>
+  <g class="acc g-legend">${sparkles}</g>
+</svg>`;
+}
+function applySkin(svg, id) {
+  const sk = SKINS.find(s => s.id === id) || SKINS[0];
+  const v = Object.assign({}, BASE_VARS, sk.vars || {});
+  for (const k in v) svg.style.setProperty('--' + k, v[k]);
+  [...svg.classList].filter(c => c.startsWith('acc-')).forEach(c => svg.classList.remove(c));
+  sk.acc.forEach(a => svg.classList.add('acc-' + a));
+}
+
+/* =========================================================
+   ИНИЦИАЛИЗАЦИЯ СЦЕНЫ
+   ========================================================= */
+const scene = $('#scene'), fx = $('#fx');
+$('#manulBtn').innerHTML = buildManul('m');
+const mainSvg = $('#manulBtn svg');
+mainSvg.id = 'manul';
+const pupils = [...mainSvg.querySelectorAll('.pupil')];
+
+function equipSkin(id) {
+  S.skin = id;
+  applySkin(mainSvg, id);
+  const sk = SKINS.find(s => s.id === id);
+  const aura = $('#aura');
+  aura.className = sk && sk.aura ? sk.aura + ' on' : '';
+  $('#manulFloat').classList.toggle('ghost', id === 'ghost');
+  $('#manulFloat').classList.toggle('owner', id === 'owner');
+  $('#manulFloat').classList.toggle('friend', id === 'friend');
+  $('#manulFloat').classList.toggle('leviathan', id === 'leviathan');
+  $('#manulFloat').classList.toggle('chicken', id === 'chicken');
+  if (typeof pushProfile === 'function') pushProfile(false);
+}
+
+/* ---------- Выражения морды ---------- */
+const exprTimers = {};
+function expr(name, ms) {
+  mainSvg.classList.add(name);
+  clearTimeout(exprTimers[name]);
+  exprTimers[name] = setTimeout(() => mainSvg.classList.remove(name), ms);
+}
+(function blinkLoop() {
+  setTimeout(() => {
+    if (!mainSvg.classList.contains('surprised')) expr('blink', 140);
+    if (Math.random() < 0.3) expr('twitch', 460);
+    blinkLoop();
+  }, 2200 + Math.random() * 4000);
+})();
+/* Зрачки следят за курсором */
+document.addEventListener('pointermove', e => {
+  const r = mainSvg.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45;
+  const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 300) * 7;
+  const t = `translate(${(dx / d * k).toFixed(1)}px,${(dy / d * k).toFixed(1)}px)`;
+  pupils.forEach(p => p.style.transform = t);
+});
+
+/* ---------- Пузырь с репликами ---------- */
+let bubbleT = null, lastInteract = Date.now();
+function say(text, ms = 2800) {
+  const b = $('#bubble');
+  b.textContent = text; b.classList.add('on');
+  clearTimeout(bubbleT);
+  bubbleT = setTimeout(() => b.classList.remove('on'), ms);
+}
+
+/* ---------- Эффекты ---------- */
+function spawnNum(x, y, text, cls = '') {
+  if (fx.childElementCount > 140) return;
+  const d = document.createElement('div');
+  d.className = 'fnum ' + cls; d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  d.style.setProperty('--dx', rand(-40, 40) + 'px');
+  fx.appendChild(d);
+  d.addEventListener('animationend', () => d.remove());
+}
+function spawnBits(x, y, n, color) {
+  for (let i = 0; i < n; i++) {
+    if (fx.childElementCount > 160) return;
+    const d = document.createElement('div');
+    d.className = 'bit';
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.background = color;
+    const a = rand(0, Math.PI * 2), r = rand(40, 110);
+    d.style.setProperty('--dx', Math.cos(a) * r + 'px'); d.style.setProperty('--dy', Math.sin(a) * r + 'px');
+    const s = rand(5, 12); d.style.width = d.style.height = s + 'px';
+    fx.appendChild(d);
+    d.addEventListener('animationend', () => d.remove());
+  }
+}
+function spawnChars(x, y, list, n) {
+  for (let i = 0; i < n; i++) {
+    if (fx.childElementCount > 170) return;
+    const [ch, color] = pick(list);
+    const d = document.createElement('div');
+    d.className = 'cbit'; d.textContent = ch; d.style.color = color;
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.fontSize = rand(14, 26) + 'px';
+    const a = rand(0, Math.PI * 2), r = rand(60, 140);
+    d.style.setProperty('--dx', Math.cos(a) * r + 'px'); d.style.setProperty('--dy', Math.sin(a) * r + 'px');
+    fx.appendChild(d);
+    d.addEventListener('animationend', () => d.remove());
+  }
+}
+function spawnAmbient() {
+  const sk = SKINS.find(s => s.id === S.skin);
+  if (!sk || !sk.amb || fx.childElementCount > 120) return;
+  const r = mainSvg.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = 'amb'; d.textContent = sk.amb[0]; d.style.color = sk.amb[1];
+  d.style.left = (r.left + rand(0.05, 0.95) * r.width) + 'px';
+  d.style.top = (r.top + rand(0.2, 0.9) * r.height) + 'px';
+  d.style.fontSize = rand(12, 24) + 'px';
+  fx.appendChild(d);
+  d.addEventListener('animationend', () => d.remove());
+}
+function shake() { scene.classList.remove('shake'); void scene.offsetWidth; scene.classList.add('shake'); }
+
+/* =========================================================
+   КЛИК ПО МАНУЛУ
+   ========================================================= */
+let combo = 0, lastClickT = 0, comboMaxNotified = false;
+const COMBO_FULL = 60;
+function comboBonus() { return Math.min(combo / COMBO_FULL, 1) * (0.5 + 0.15 * ul('combo')); }
+function onManulPress(e) {
+  e.preventDefault();
+  ac();
+  const now = performance.now();
+  combo = (now - lastClickT < 450) ? Math.min(combo + 1, COMBO_FULL) : Math.max(combo * 0.5, 1);
+  lastClickT = now; lastInteract = Date.now();
+  const crit = Math.random() < critChance();
+  const gain = clickPower() * (1 + comboBonus()) * (crit ? 8 : 1);
+  earn(gain); S.manual++;
+  const x = e.clientX, y = e.clientY;
+  const btn = $('#manulBtn'); btn.classList.remove('squish'); void btn.offsetWidth; btn.classList.add('squish');
+  const fur = getComputedStyle(mainSvg).getPropertyValue('--fur').trim() || '#b39a7c';
+  if (crit) {
+    S.crits++;
+    spawnNum(x, y, 'КРИТ! +' + fmt(gain), 'crit');
+    spawnBits(x, y, 14, '#ffd23f');
+    expr('happy', 600); shake(); sfx.crit();
+    if (!has('crit')) unlockAch('crit');
+  } else {
+    spawnNum(x, y, '+' + fmt(gain));
+    spawnBits(x, y, 5, fur);
+    expr('surprised', 170); sfx.click();
+  }
+  const skinNow = SKINS.find(s => s.id === S.skin);
+  if (skinNow && skinNow.clickFx) spawnChars(x, y, skinNow.clickFx, crit ? 8 : 3);
+  if (combo >= COMBO_FULL && !comboMaxNotified) {
+    comboMaxNotified = true; sfx.purr(); say('Мррррр-р-р! 🔥');
+    if (!has('combo')) unlockAch('combo');
+  }
+  if (Math.random() < 0.025) say(pick(CLICK_LINES), 1600);
+}
+const manulBtn = $('#manulBtn');
+manulBtn.addEventListener('pointerdown', onManulPress);
+manulBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Секретное солнце ---------- */
+$('#sun').addEventListener('pointerdown', e => {
+  e.preventDefault(); ac();
+  const sun = $('#sun'); sun.classList.remove('wob'); void sun.offsetWidth; sun.classList.add('wob');
+  if (S.sun >= 10) { spawnNum(e.clientX, e.clientY, '☀️', 'gold'); return; }
+  S.sun++; sfx.sun();
+  spawnNum(e.clientX, e.clientY, S.sun < 10 ? '☀️ ' + S.sun + '/10' : '☀️ !!!', 'gold');
+  if (S.sun === 3) say('Ты зачем трогаешь солнце?');
+  if (S.sun === 7) say('Оно… светится сильнее?');
+  if (S.sun >= 10) { checkAll(); }
+});
+
+/* =========================================================
+   ЗОЛОТЫЕ КЛУБКИ
+   ========================================================= */
+const YARN_SVG = `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="#ffd23f" stroke="#e09b00" stroke-width="3"/><path d="M10 22 Q30 34 50 20 M8 34 Q30 46 52 32 M18 10 Q28 30 22 54 M36 7 Q44 30 40 54" stroke="#e09b00" stroke-width="2.5" fill="none"/><circle cx="22" cy="20" r="4" fill="#fff8c9"/></svg>`;
+let nextYarn = Date.now() + rand(35, 70) * 1000;
+function scheduleYarn() { nextYarn = Date.now() + rand(60, 140) * 1000 / (1 + 0.35 * ul('yarn') + 0.15 * sl('luck')); }
+function spawnYarn() {
+  const y = document.createElement('div');
+  y.className = 'yarn'; y.innerHTML = YARN_SVG;
+  y.style.left = rand(8, 82) + '%'; y.style.top = rand(32, 72) + '%';
+  scene.appendChild(y);
+  const kill = setTimeout(() => { y.classList.add('out'); setTimeout(() => y.remove(), 600); }, 13000);
+  y.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    clearTimeout(kill); catchYarn(e.clientX, e.clientY); y.remove();
+  }, { once: true });
+}
+function catchYarn(x, y) {
+  S.yarns++; sfx.yarn(); spawnBits(x, y, 18, '#ffd23f');
+  const r = Math.random(), now = Date.now();
+  if (r < 0.45) {
+    buffs.push({ kind: 'all', mult: 7, until: now + 30000, label: '🧶 Клубок-лихорадка ×7' });
+    toast('🧶', 'Клубок-лихорадка!', 'Весь доход ×7 на 30 секунд', 'gold');
+    spawnNum(x, y, '×7 ДОХОД!', 'gold');
+  } else if (r < 0.8) {
+    const g = Math.max(clickPower() * 40, Math.min(S.clicks * 0.15, cps() * 600)) + 10;
+    earn(g);
+    toast('💰', 'Мешок кликов!', `+${fmt(g)} кликов прямо в лапы`, 'gold');
+    spawnNum(x, y, '+' + fmt(g), 'gold');
+  } else {
+    buffs.push({ kind: 'click', mult: 25, until: now + 12000, label: '🐾 Шквал лап ×25' });
+    toast('🐾', 'Шквал лап!', 'Клик ×25 на 12 секунд. Тыкай быстрее!', 'gold');
+    spawnNum(x, y, '×25 КЛИК!', 'gold');
+  }
+  say(pick(['Блестящее! Моё!', 'Клубок! Дай сюда!', 'О-о-о, золото…']));
+  checkAll();
+}
+
+/* =========================================================
+   ПОКУПКИ
+   ========================================================= */
+function flashCard(el, ok) { if (!el) return; const c = ok ? 'bought' : 'nope'; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+function buyUpgrade(id, el) {
+  const U = UPGRADES.find(u => u.id === id), l = ul(id);
+  if (U.max && l >= U.max) return;
+  const cost = upgCost(U);
+  if (S.clicks < cost) { sfx.nope(); flashCard(el, false); return; }
+  S.clicks -= cost; S.upg[id] = l + 1;
+  sfx.buy(); flashCard(el, true);
+  const r = el.getBoundingClientRect(); spawnBits(r.left + 30, r.top + r.height / 2, 8, '#69b552');
+  if (id === 'fluff') say('Пушистость растёт. Я чувствую силу.');
+  checkAll(); updateCards();
+}
+function buyAnimal(id, el) {
+  const A = ANIMALS.find(a => a.id === id), n = buyAmount(A);
+  if (n <= 0) { sfx.nope(); toast('🐾', 'Мест нет!', `У тебя уже ${ANI_MAX} — это максимум для этого зверя`); return; }
+  const cost = aniCost(A, n);
+  if (S.clicks < cost) { sfx.nope(); flashCard(el, false); return; }
+  const first = ac_(id) === 0;
+  S.clicks -= cost; S.ani[id] = ac_(id) + n;
+  sfx.buy(); flashCard(el, true);
+  const r = el.getBoundingClientRect(); spawnBits(r.left + 30, r.top + r.height / 2, 10, '#ff8a3d');
+  if (first) { say(A.line, 3500); toast('🐾', `${A.name} в команде!`, `+${fmt(A.cps)} кликов в секунду за каждого`); }
+  if (id === 'suslik') { sfx.scream(); suslikPop(); }
+  renderStage(); checkAll(); updateCards();
+}
+function skinAction(id, el) {
+  const sk = SKINS.find(s => s.id === id);
+  if (S.skins.includes(id)) {
+    if (S.skin !== id) { equipSkin(id); sfx.buy(); say(pick(['Ну как я тебе?', 'Новый образ. Тот же взгляд.', 'Я прекрасен. Как всегда.'])); updateCards(); }
+    return;
+  }
+  if (sk.req) { sfx.nope(); flashCard(el, false); toast('🔒', sk.secret && !S.skins.includes(id) ? 'Секретный скин' : sk.name, sk.reqText.replace('🔒 ', '')); return; }
+  if (S.clicks < sk.cost) { sfx.nope(); flashCard(el, false); return; }
+  S.clicks -= sk.cost; S.skins.push(id);
+  equipSkin(id); sfx.ach(); flashCard(el, true);
+  toast('🎨', 'Новый скин!', `«${sk.name}» — +5% ко всему доходу`, 'skin');
+  checkAll(); updateCards();
+}
+function unlockSkin(id) {
+  if (S.skins.includes(id)) return;
+  const sk = SKINS.find(s => s.id === id);
+  S.skins.push(id);
+  sfx.ach();
+  toast('✨', 'Открыт скин!', `«${sk.name}» теперь доступен в магазине скинов`, 'skin');
+}
+
+/* =========================================================
+   ДОСТИЖЕНИЯ, СЮЖЕТ, ПРОВЕРКИ
+   ========================================================= */
+function unlockAch(id) {
+  if (has(id)) return;
+  const A = ACHS.find(a => a.id === id); if (!A) return;
+  S.ach.push(id);
+  sfx.ach();
+  toast(A.icon, A.name, A.desc + ' • +2% к доходу', 'ach', 'ДОСТИЖЕНИЕ!');
+  updateAchUI();
+}
+function checkAll() {
+  for (const A of ACHS) if (!has(A.id) && A.check()) unlockAch(A.id);
+  if (has('zoo')) unlockSkin('king');
+  if (S.sun >= 10) unlockSkin('ghost');
+  if (S.finaleSeen) unlockSkin('legend');
+  for (const sk of SKINS) if (sk.reqAch && has(sk.reqAch)) unlockSkin(sk.id);
+  for (const A of ACHS) if (!has(A.id) && A.check()) unlockAch(A.id); // «все скины» после авто-открытия
+}
+let storyT = null;
+function showStory(ch) {
+  const s = $('#story');
+  s.innerHTML = `<div class="st-title">📜 ${ch.title}</div><div class="st-text">${ch.text}</div><div class="st-hint">нажми, чтобы закрыть</div>`;
+  s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+  sfx.story();
+  clearTimeout(storyT); storyT = setTimeout(() => s.classList.remove('on'), 11000);
+}
+$('#story').addEventListener('click', () => $('#story').classList.remove('on'));
+function checkChapters() {
+  let newest = null;
+  CHAPTERS.forEach((ch, i) => {
+    if (S.total >= ch.at && !S.chapters.includes(i)) {
+      if (ch.at > FINALE_AT && !S.finaleSeen) return;
+      S.chapters.push(i); newest = ch;
+    }
+  });
+  if (newest) { showStory(newest); updateSky(); renderStoryList(); }
+}
+function updateSky() {
+  const stage = S.finaleSeen ? 5 : Math.min(4, Math.floor(S.chapters.length / 2));
+  $$('.sky').forEach((el, i) => el.classList.toggle('on', i === stage));
+  scene.className = scene.className.replace(/stage-\d/, '') + ' stage-' + stage;
+  scene.className = scene.className.trim();
+}
+function nextMilestone() {
+  const list = CHAPTERS.map(c => ({ at: c.at, name: c.title.split('.')[0] }));
+  list.push({ at: FINALE_AT, name: '???' });
+  list.sort((a, b) => a.at - b.at);
+  let prev = 0;
+  for (const m of list) { if (S.total < m.at) return { ...m, prev }; prev = m.at; }
+  return null;
+}
+
+/* =========================================================
+   ЗВЕРИ НА СЦЕНЕ
+   ========================================================= */
+let suslikTimer = 0;
+function renderStage() {
+  const st = $('#stage');
+  for (const A of ANIMALS) {
+    const n = ac_(A.id);
+    let el = st.querySelector('.sp-' + A.id);
+    if (n > 0 && !el) {
+      if (A.id === 'suslik') {
+        el = document.createElement('div');
+        el.className = 'sp-suslik-wrap sp-' + A.id;
+        el.innerHTML = `<div class="scr">А-А-А-А-А!</div><div class="sp sp-suslik appear" style="position:relative">${ANI_SVG.suslik}<span class="cnt"></span></div>`;
+      } else {
+        el = document.createElement('div');
+        el.className = 'sp appear sp-' + A.id;
+        el.innerHTML = ANI_SVG[A.id] + '<span class="cnt"></span>';
+      }
+      st.appendChild(el);
+    }
+    if (el) { el.querySelector('.cnt').textContent = '×' + n; if (n === 0) el.remove(); }
+  }
+}
+function suslikPop() {
+  const w = $('#stage .sp-suslik-wrap'); if (!w) return;
+  const inner = w.querySelector('.sp-suslik');
+  w.classList.add('pop'); inner.classList.add('pop');
+  setTimeout(() => { w.classList.remove('pop'); inner.classList.remove('pop'); }, 2000);
+}
+
+/* =========================================================
+   ТОСТЫ И МОДАЛКИ
+   ========================================================= */
+function toast(icon, title, text, cls = '', label = '') {
+  const box = $('#toasts');
+  while (box.children.length > 3) box.firstChild.remove();
+  const t = document.createElement('div');
+  t.className = 'toast ' + cls;
+  t.innerHTML = `<div class="t-icon">${icon}</div><div>${label ? `<div class="t-label">${label}</div>` : ''}<div class="t-title">${title}</div><div class="t-text">${text}</div></div>`;
+  box.appendChild(t);
+  setTimeout(() => t.classList.add('out'), 4200);
+  setTimeout(() => t.remove(), 4750);
+}
+function modal(title, html, buttons, theme = '') {
+  const m = $('#modal');
+  m.querySelector('.m-box').className = 'm-box ' + theme;
+  m.querySelector('.m-title').textContent = title;
+  m.querySelector('.m-body').innerHTML = html;
+  const bx = m.querySelector('.m-btns'); bx.innerHTML = '';
+  buttons.forEach(b => {
+    const el = document.createElement('button');
+    el.className = 'btn ' + (b.cls || ''); el.textContent = b.text;
+    el.onclick = () => { m.classList.remove('on'); b.fn && b.fn(); };
+    bx.appendChild(el);
+  });
+  m.classList.add('on');
+}
+
+/* =========================================================
+   ПАНЕЛЬ: построение и обновление карточек
+   ========================================================= */
+const upgEls = {}, aniEls = {}, skinEls = {}, achEls = {}, soulEls = {};
+const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const setHTML = (el, v) => { if (el._h !== v) { el.innerHTML = v; el._h = v; } };
+
+function buildPanel() {
+  const ul_ = $('#upgList');
+  for (const U of UPGRADES) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<div class="c-icon">${U.icon}</div><div class="c-body"><div class="c-title">${U.name}<span class="lvl"></span></div><div class="c-desc">${U.desc}</div><div class="c-eff"></div><div class="bar"><i></i></div></div><div class="c-cost"><b></b><small>кликов</small></div>`;
+    el.onclick = () => buyUpgrade(U.id, el);
+    ul_.appendChild(el);
+    upgEls[U.id] = { el, lvl: el.querySelector('.lvl'), eff: el.querySelector('.c-eff'), bar: el.querySelector('.bar i'), cost: el.querySelector('.c-cost b') };
+  }
+  const al = $('#aniList');
+  for (const A of ANIMALS) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<span class="c-count"></span><div class="c-icon">${ANI_SVG[A.id]}</div><div class="c-body"><div class="c-title"></div><div class="c-desc"></div><div class="c-eff"></div><div class="bar"><i></i></div></div><div class="c-cost"><b></b><small></small></div>`;
+    el.onclick = () => buyAnimal(A.id, el);
+    al.appendChild(el);
+    aniEls[A.id] = { el, cnt: el.querySelector('.c-count'), title: el.querySelector('.c-title'), desc: el.querySelector('.c-desc'), eff: el.querySelector('.c-eff'), bar: el.querySelector('.bar i'), cost: el.querySelector('.c-cost b'), small: el.querySelector('.c-cost small') };
+  }
+  const sl = $('#skinList');
+  SKINS.forEach((sk, i) => {
+    const el = document.createElement('div');
+    el.className = 'skin';
+    el.innerHTML = `<div class="pv">${buildManul('s' + i)}</div><div class="nm"></div><div class="ds"></div><button class="sbtn"></button>`;
+    applySkin(el.querySelector('svg'), sk.id);
+    el.onclick = () => skinAction(sk.id, el);
+    sl.appendChild(el);
+    skinEls[sk.id] = { el, nm: el.querySelector('.nm'), ds: el.querySelector('.ds'), btn: el.querySelector('.sbtn') };
+  });
+  const soL = $('#soulList');
+  for (const U of SOUL_UPG) {
+    const el = document.createElement('div');
+    el.className = 'card soul';
+    el.innerHTML = `<div class="c-icon">${U.icon}</div><div class="c-body"><div class="c-title">${U.name}<span class="lvl"></span></div><div class="c-desc">${U.desc}</div><div class="c-eff"></div><div class="bar"><i></i></div></div><div class="c-cost"><b></b><small></small></div>`;
+    el.onclick = () => buySoul(U.id, el);
+    soL.appendChild(el);
+    soulEls[U.id] = { el, lvl: el.querySelector('.lvl'), eff: el.querySelector('.c-eff'), bar: el.querySelector('.bar i'), cost: el.querySelector('.c-cost b'), small: el.querySelector('.c-cost small') };
+  }
+  const achL = $('#achList');
+  for (const A of ACHS) {
+    const el = document.createElement('div');
+    el.className = 'ach locked';
+    el.innerHTML = `<div class="ai"></div><div class="an"></div><div class="ad"></div>`;
+    achL.appendChild(el);
+    achEls[A.id] = el;
+  }
+  $$('.buymode button').forEach(b => b.onclick = () => { S.buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m; updateBuyMode(); updateCards(); });
+  updateBuyMode(); updateAchUI(); renderStoryList();
+}
+function updateBuyMode() { $$('.buymode button').forEach(b => b.classList.toggle('on', String(S.buyMode) === b.dataset.m)); }
+
+function updateCards() {
+  let anyUpg = false, anyAni = false, anySkin = false;
+  for (const U of UPGRADES) {
+    const e = upgEls[U.id], l = ul(U.id), maxed = !!U.max && l >= U.max, cost = upgCost(U), can = !maxed && S.clicks >= cost;
+    setText(e.lvl, ' ур. ' + l + (U.max ? '/' + U.max : ''));
+    setHTML(e.eff, (l ? `Сейчас: ${U.eff(l)}` : '') + (maxed ? '' : ` <em>${l ? '• ' : ''}далее: ${U.next}</em>`));
+    setText(e.cost, maxed ? 'МАКС' : fmt(cost));
+    e.bar.style.width = (maxed ? 100 : Math.min(100, S.clicks / cost * 100)) + '%';
+    e.el.classList.toggle('afford', can); e.el.classList.toggle('poor', !can && !maxed); e.el.classList.toggle('maxed', maxed);
+    if (can) anyUpg = true;
+  }
+  const am = 1 + ul('meme') * 0.25, gm = globalMult();
+  for (const A of ANIMALS) {
+    const e = aniEls[A.id], n = ac_(A.id), maxed = n >= ANI_MAX, amt = buyAmount(A), cost = maxed ? 0 : aniCost(A, amt), can = !maxed && S.clicks >= cost;
+    const mystery = n === 0 && S.total < A.base * 0.35;
+    e.el.classList.toggle('mystery', mystery);
+    setText(e.title, mystery ? '??? ' : A.name);
+    setText(e.desc, mystery ? 'Неизвестный зверь. Накопи больше кликов, чтобы узнать, кто это.' : A.desc);
+    setHTML(e.eff, `+${fmt(A.cps * am * gm)}/сек за каждого${n ? ` <em>• всего +${fmt(n * A.cps * am * gm)}/сек</em>` : ''}`);
+    setText(e.cnt, n ? '×' + n + (maxed ? ' МАКС' : '') : ''); e.cnt.style.display = n ? '' : 'none';
+    setText(e.cost, maxed ? 'МАКС' : fmt(cost));
+    setText(e.small, maxed ? `${ANI_MAX}/${ANI_MAX}` : amt > 1 ? `за ${amt} шт. (${n}/${ANI_MAX})` : `кликов (${n}/${ANI_MAX})`);
+    e.bar.style.width = (maxed ? 100 : Math.min(100, S.clicks / cost * 100)) + '%';
+    e.el.classList.toggle('afford', can); e.el.classList.toggle('poor', !can && !maxed); e.el.classList.toggle('maxed', maxed);
+    if (can) anyAni = true;
+  }
+  for (const sk of SKINS) {
+    const e = skinEls[sk.id], owned = S.skins.includes(sk.id), hidden = sk.secret && !owned;
+    // Скины из секретных кодов полностью скрыты до активации кода
+    if (sk.code && !owned) { if (e.el.style.display !== 'none') e.el.style.display = 'none'; continue; }
+    if (e.el.style.display === 'none') e.el.style.display = '';
+    e.el.classList.toggle('eq', S.skin === sk.id);
+    e.el.classList.toggle('locked', !owned && (hidden || !!sk.req));
+    setText(e.nm, hidden ? '??? Секрет' : sk.name);
+    setText(e.ds, hidden || (!owned && sk.req) ? sk.reqText : sk.desc);
+    let txt, cls;
+    if (S.skin === sk.id) { txt = 'Надето ✓'; cls = 'sbtn eq'; }
+    else if (owned) { txt = 'Надеть'; cls = 'sbtn'; }
+    else if (sk.req) { txt = '🔒 Заблокировано'; cls = 'sbtn poor'; }
+    else if (S.clicks >= sk.cost) { txt = 'Купить • ' + fmt(sk.cost); cls = 'sbtn buy'; anySkin = true; }
+    else { txt = '💰 ' + fmt(sk.cost); cls = 'sbtn poor'; }
+    setText(e.btn, txt); if (e.btn.className !== cls) e.btn.className = cls;
+  }
+  $('.tab[data-tab="upg"]').classList.toggle('has', anyUpg);
+  $('.tab[data-tab="ani"]').classList.toggle('has', anyAni);
+  $('.tab[data-tab="skin"]').classList.toggle('has', anySkin);
+  updateReb();
+}
+function updateAchUI() {
+  for (const A of ACHS) {
+    const el = achEls[A.id]; if (!el) continue;
+    const got = has(A.id), hidden = A.secret && !got;
+    el.className = 'ach ' + (got ? 'got' : 'locked');
+    el.querySelector('.ai').textContent = hidden ? '❓' : A.icon;
+    el.querySelector('.an').textContent = hidden ? '???' : A.name;
+    el.querySelector('.ad').textContent = hidden ? 'Секретное достижение' : A.desc;
+  }
+  $('#achInfo').innerHTML = `Открыто <b>${S.ach.length}</b> из <b>${ACHS.length}</b> • бонус к доходу: <b>+${S.ach.length * 2}%</b>`;
+}
+function renderStoryList() {
+  const L = $('#storyList');
+  let html = '';
+  const seen = [...S.chapters].sort((a, b) => a - b);
+  if (!seen.length) html += `<div class="info-box">Летопись пока пуста. Манул ждёт, когда ты заработаешь первые 100 кликов…</div>`;
+  for (const i of seen) html += `<div class="chap"><h3>${CHAPTERS[i].title}</h3><p>${CHAPTERS[i].text}</p></div>`;
+  if (S.finaleSeen) html += `<div class="chap" style="border-color:#b58cff;background:linear-gradient(#f3ecff,#fff)"><h3>👑 Вершина цивилизации</h3><p>Миллиард кликов. Манул вознёсся и стал Легендарным Космическим Манулом. Степь навеки запомнит этот день.</p></div>`;
+  const nm = nextMilestone();
+  if (nm) html += `<div class="chap next"><h3>🔒 ${nm.name === '???' ? '??? Что-то невероятное' : 'Следующая глава'}</h3><p>Откроется на ${fmt(nm.at)} кликов за всё время.</p></div>`;
+  L.innerHTML = html;
+}
+function renderStats() {
+  const st = [
+    ['Всего кликов заработано', fmt(S.total)], ['Ручных кликов', fmt(S.manual)],
+    ['Время в игре', fmtTime(S.played)], ['Зверей нанято', fmt(totalAnimals())],
+    ['Критических кликов', fmt(S.crits)], ['Золотых клубков', fmt(S.yarns)],
+    ['Общий множитель', '×' + globalMult().toFixed(2).replace('.', ',')], ['Скинов открыто', S.skins.length + '/' + SKINS.filter(s => !s.code || S.skins.includes(s.id)).length],
+    ['Перерождений', fmt(S.rebirths)], ['Манульных душ', fmt(S.souls)],
+    ['Побед в боях', fmt(S.wins)], ['Поражений', fmt(S.losses)],
+    ['Рейтинг ЭЛО', leagueOf(S.elo).icon + ' ' + Math.round(S.elo)], ['Лучший ЭЛО', String(Math.round(S.eloPeak))],
+  ];
+  setHTML($('#stats'), st.map(([a, b]) => `<div class="stat"><small>${a}</small><b>${b}</b></div>`).join(''));
+  $('#replayRow').hidden = !S.finaleSeen;
+}
+
+/* ---------- HUD ---------- */
+function updateHUD() {
+  setText($('#count'), fmt(S.clicks));
+  setText($('#perClick'), fmt(clickPower() * (1 + comboBonus())));
+  setText($('#perSec'), fmt(cps()));
+  const nm = nextMilestone();
+  if (nm) {
+    setText($('#chLabel'), nm.name === '???' ? `До чего-то невероятного: ${fmt(nm.at - S.total)}` : `${nm.name}: ещё ${fmt(nm.at - S.total)} кликов`);
+    $('#chBar').style.width = Math.min(100, (S.total - nm.prev) / (nm.at - nm.prev) * 100) + '%';
+  } else { setText($('#chLabel'), '👑 Манульная Вселенная покорена'); $('#chBar').style.width = '100%'; }
+  const cb = $('#combo'), f = combo / COMBO_FULL;
+  cb.classList.toggle('on', combo > 3);
+  $('#comboBar').style.width = (f * 100) + '%';
+  setText($('#comboTxt'), `КОМБО ×${(1 + comboBonus()).toFixed(2).replace('.', ',')}`);
+  $('#titleBadge').hidden = !S.finaleSeen;
+}
+function renderBuffs() {
+  const now = Date.now();
+  buffs = buffs.filter(b => b.until > now);
+  setHTML($('#buffs'), buffs.map(b => `<span class="buff">${b.label} • ${Math.ceil((b.until - now) / 1000)}с</span>`).join(''));
+}
+
+/* ---------- Тикер новостей ---------- */
+function nextNews() {
+  const el = $('#tkText');
+  let txt = pick(NEWS);
+  if (Math.random() < 0.25 && S.total > 100) txt = `Казна манула превысила ${fmt(S.total)} кликов. Манул: «Мало»`;
+  if (Math.random() < 0.15 && totalAnimals() > 0) txt = `В штате манула уже ${totalAnimals()} зверей. Отдел кадров в панике`;
+  el.textContent = txt;
+  el.style.animation = 'none'; void el.offsetWidth;
+  el.style.animation = `marquee ${Math.max(12, txt.length * 0.22)}s linear forwards`;
+}
+$('#tkText').addEventListener('animationend', nextNews);
+
+/* ---------- Вкладки и настройки ---------- */
+$$('.tab').forEach(t => t.onclick = () => {
+  $$('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $$('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + t.dataset.tab));
+  if (t.dataset.tab === 'set') renderStats();
+  if (t.dataset.tab === 'story') renderStoryList();
+  if (t.dataset.tab === 'lead') loadLeaderboard();
+});
+function updateSoundUI() {
+  $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
+  const b = $('#setSound'); b.textContent = S.sound ? 'Включены' : 'Выключены'; b.className = 'btn ' + (S.sound ? 'green' : 'gray');
+}
+function toggleSound() { S.sound = !S.sound; if (!S.sound) stopMusic(); else { ac(); sfx.buy(); } updateSoundUI(); save(); }
+$('#soundBtn').onclick = toggleSound;
+$('#setSound').onclick = toggleSound;
+$('#btnSave').onclick = () => { save(); toast('💾', 'Сохранено!', 'Манул запомнил твой прогресс'); };
+$('#btnReset').onclick = () => modal('Сбросить прогресс?', 'Все клики, звери, скины и достижения исчезнут <b>навсегда</b>.<br>Манул запомнит это предательство.', [
+  { text: 'Отмена', cls: 'gray' },
+  { text: 'Да, сбросить', cls: 'red', fn: () => { noSave = true; localStorage.removeItem(SAVE_KEY); location.reload(); } },
+]);
+$('#btnReplay').onclick = () => startFinale();
+
+/* =========================================================
+   ПРАЗДНИЧНЫЙ ЭКРАН (ранги, коды)
+   ========================================================= */
+let celebrateT = null;
+function celebrate({ icon, label, title, text, theme }) {
+  const c = $('#celebrate');
+  c.className = 'on ' + (theme || '');
+  c.innerHTML = `<div class="cb-rays"></div><div class="cb-box"><div class="cb-icon">${icon}</div><div class="cb-label">${label}</div><div class="cb-title">${title}</div><div class="cb-text">${text}</div><div class="cb-hint">нажми, чтобы продолжить</div></div>`;
+  sfx.fanfare();
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  const colors = ['#ffd24a', '#c86bff', '#ff5fa2', '#7df9ff', '#fff6b0'];
+  for (let k = 0; k < 4; k++) setTimeout(() => spawnBits(cx + rand(-200, 200), cy + rand(-150, 100), 16, pick(colors)), k * 250);
+  clearTimeout(celebrateT);
+  celebrateT = setTimeout(() => c.className = '', 7000);
+}
+$('#celebrate').addEventListener('click', () => { $('#celebrate').className = ''; clearTimeout(celebrateT); });
+
+/* =========================================================
+   ПЕРЕРОЖДЕНИЕ, ДУШИ И РАНГИ
+   ========================================================= */
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c; };
+const rebirthReq = () => Math.round(1e6 * Math.pow(1 + S.rebirths, 1.5));
+const canRebirth = () => S.run >= rebirthReq();
+function rankIndex(r = S.rebirths) { let idx = -1; RANKS.forEach((k, j) => { if (r >= k.at) idx = j; }); return idx; }
+let rebReadyNotified = false;
+
+function askRebirth() {
+  if (!canRebirth()) {
+    sfx.nope();
+    toast('♻️', 'Пока рано', `Заработай в этом круге ${fmt(rebirthReq())} кликов (сейчас ${fmt(S.run)})`);
+    return;
+  }
+  const next = rankIndex(S.rebirths + 1), cur = rankIndex(), luck = sl('luck');
+  modal('Перерождение', `<div class="reb-ico">♻️</div>
+    <p>Манул уйдёт в степные небеса и вернётся сильнее.</p>
+    <div class="reb-cols">
+      <div class="reb-lost"><b>Сбросится</b><ul><li>клики</li><li>улучшения</li><li>звери</li></ul></div>
+      <div class="reb-keep"><b>Останется</b><ul><li>скины</li><li>достижения</li><li>души и их улучшения</li><li>сюжет и финал</li></ul></div>
+    </div>
+    <div class="reb-gain">Награда: <b>+1 💜 Манульная душа</b>${luck ? `<br><small>🍀 шанс ${luck * 10}% на вторую душу</small>` : ''}</div>
+    ${next > cur ? `<div class="reb-rank">✨ Новый ранг: ${RANKS[next].icon} ${RANKS[next].name}</div>` : ''}`,
+  [{ text: 'Отмена', cls: 'gray' }, { text: '♻️ Переродиться', cls: 'purple', fn: doRebirth }], 'reb');
+}
+function doRebirth() {
+  if (!canRebirth()) return;
+  const prevRank = rankIndex();
+  const gain = 1 + (Math.random() < sl('luck') * 0.1 ? 1 : 0);
+  const f = $('#rebFx');
+  f.innerHTML = `<div class="rr"></div><div class="rr r2"></div><div class="rr r3"></div><div class="rb-text">♻️ ПЕРЕРОЖДЕНИЕ<small>+${gain} 💜 ${gain > 1 ? 'Манульные души' : 'Манульная душа'}</small></div>`;
+  f.className = ''; void f.offsetWidth; f.className = 'on';
+  sfx.rebirth();
+  setTimeout(() => {
+    S.clicks = 0; S.run = 0; S.upg = {}; S.ani = {};
+    S.rebirths++; S.souls += gain;
+    buffs = []; combo = 0; rebReadyNotified = false;
+    $$('.yarn').forEach(y => y.remove());
+    renderStage(); updateRankUI(); updateCards(); updateHUD(); save(); pushProfile(true);
+  }, 900);
+  setTimeout(() => {
+    f.className = '';
+    checkAll();
+    const r = rankIndex();
+    if (r > prevRank) {
+      celebrate({ icon: RANKS[r].icon, label: 'НОВЫЙ РАНГ ПЕРЕРОЖДЕНИЯ', title: RANKS[r].name, text: RANKS[r].text, theme: 'rk' + (r + 1) });
+    } else {
+      toast('♻️', `Перерождение №${S.rebirths}`, `+${gain} 💜. Всего душ: ${S.souls}`, 'skin');
+    }
+    say(pick(['Я вернулся. Пушистее, чем прежде.', 'Новая жизнь. Старое недовольство.', 'Опять с нуля? Ладно. Кликай.']), 3500);
+  }, 2600);
+}
+function buySoul(id, el) {
+  const U = SOUL_UPG.find(u => u.id === id), l = sl(id);
+  if (l >= U.max) return;
+  const cost = U.cost(l);
+  if (S.souls < cost) { sfx.nope(); flashCard(el, false); return; }
+  S.souls -= cost; S.soul[id] = l + 1;
+  sfx.ach(); flashCard(el, true);
+  const r = el.getBoundingClientRect(); spawnChars(r.left + 30, r.top + r.height / 2, [['💜', '#c86bff'], ['✦', '#ffd24a']], 8);
+  checkAll(); updateCards(); updateRankUI(); save();
+}
+function updateRankUI() {
+  const i = rankIndex(), b = $('#rankBadge');
+  if (i < 0) { b.hidden = true; $('#rankRing').className = ''; }
+  else { b.hidden = false; b.className = 'rank-badge rk' + (i + 1); b.textContent = `${RANKS[i].icon} ${RANKS[i].name} • ♻️${S.rebirths}`; $('#rankRing').className = 'rk' + (i + 1); }
+  $('#soulsPill').hidden = S.rebirths === 0 && S.souls === 0;
+  setText($('#soulsN'), `${S.souls} ${plural(S.souls, 'душа', 'души', 'душ')}`);
+  setHTML($('#rankList'), RANKS.map((k, j) => {
+    const got = S.rebirths >= k.at;
+    return `<div class="rank-row ${got ? 'got' : 'lock'}"><div class="ri">${k.icon}</div><div><b>${k.name}</b><small>${got ? k.text : 'Откроется на ' + k.at + ' ' + plural(k.at, 'перерождении', 'перерождениях', 'перерождениях')}</small></div><div class="rk-at">${got ? '✓' : '♻️ ' + k.at}</div></div>`;
+  }).join(''));
+}
+function updateReb() {
+  const req = rebirthReq(), ready = S.run >= req, i = rankIndex();
+  setText($('#rebCount'), String(S.rebirths));
+  setText($('#rebSouls'), String(S.souls));
+  setText($('#rebRank'), i < 0 ? '🥚 Ранг: обычный манул' : `${RANKS[i].icon} ${RANKS[i].name}`);
+  setText($('#rebReq'), ready ? '✨ Манул готов к перерождению!' : `Заработай в этом круге ${fmt(req)} кликов (сейчас ${fmt(S.run)})`);
+  $('#rebBar').style.width = Math.min(100, S.run / req * 100) + '%';
+  const btn = $('#rebBtn'); btn.classList.toggle('ready', ready); btn.classList.toggle('off', !ready);
+  let anySoul = false;
+  for (const U of SOUL_UPG) {
+    const e = soulEls[U.id], l = sl(U.id), maxed = l >= U.max, cost = maxed ? 0 : U.cost(l), can = !maxed && S.souls >= cost;
+    setText(e.lvl, ` ур. ${l}/${U.max}`);
+    setHTML(e.eff, (l ? `Сейчас: ${U.eff(l)}` : '') + (maxed ? '' : ` <em>${l ? '• ' : ''}далее: ${U.next}</em>`));
+    setText(e.cost, maxed ? 'МАКС' : '💜 ' + cost);
+    setText(e.small, maxed ? '' : plural(cost, 'душа', 'души', 'душ'));
+    e.bar.style.width = (maxed ? 100 : Math.min(100, S.souls / cost * 100)) + '%';
+    e.el.classList.toggle('afford', can); e.el.classList.toggle('poor', !can && !maxed); e.el.classList.toggle('maxed', maxed);
+    if (can) anySoul = true;
+  }
+  const tab = $('.tab[data-tab="reb"]');
+  tab.classList.toggle('has', ready || anySoul); tab.classList.toggle('ready', ready);
+  if (ready && !rebReadyNotified) { rebReadyNotified = true; toast('♻️', 'Перерождение доступно!', 'Открой вкладку «Перерождение», чтобы получить Манульную душу', 'skin'); }
+}
+
+/* =========================================================
+   СЕКРЕТНЫЕ КОДЫ
+   ========================================================= */
+function openCodes() {
+  modal('Секретные коды', `<div class="codes-ico">🎁</div>
+    <p class="codes-sub">Знаешь тайное слово степи? Введи его сюда.</p>
+    <input id="codeInput" class="code-input" maxlength="32" placeholder="ВВЕДИ КОД" autocomplete="off" spellcheck="false">
+    <div class="code-msg" id="codeMsg"></div>
+    <button class="btn gold code-go" id="codeGo">АКТИВИРОВАТЬ</button>`, [{ text: 'Закрыть', cls: 'gray' }], 'codes');
+  const inp = $('#codeInput');
+  setTimeout(() => inp.focus(), 60);
+  $('#codeGo').onclick = () => activateCode(inp.value);
+  inp.onkeydown = e => { if (e.key === 'Enter') activateCode(inp.value); };
+}
+function activateCode(raw) {
+  const v = raw.trim().toUpperCase().replace(/\s+/g, '');
+  const msg = $('#codeMsg'), inp = $('#codeInput');
+  const fail = (cls, text) => { msg.className = 'code-msg ' + cls; msg.textContent = text; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); sfx.nope(); };
+  if (!v) return fail('err', 'Сначала введи код.');
+  const c = CODES[hashCode(v)];
+  if (!c) return fail('err', '❌ Неверный код. Манул смотрит с подозрением.');
+  if (c.id === 'owner') {
+    // Ключ владельца запоминаем на этом устройстве — им подтверждается титул OWNER на сервере
+    S.ownerKey = v; save();
+    if (S.codes.includes('owner')) {
+      if (!NET.ready) return fail('used', '⚠️ Код уже активирован. Титул OWNER подтвердится, когда появится интернет.');
+      claimOwner(v).then(ok => {
+        msg.className = 'code-msg ' + (ok ? 'used' : 'err');
+        msg.textContent = ok ? '👑 Титул OWNER подтверждён!' : '❌ Сервер не подтвердил титул.';
+        if (ok) { sfx.code(); toast('👑', 'Титул OWNER', 'Теперь он виден в профиле и списке лидеров', 'ach'); }
+      });
+      return;
+    }
+    claimOwner(v);
+  }
+  if (S.codes.includes(c.id)) return fail('used', '⚠️ Этот код уже активирован.');
+  S.codes.push(c.id);
+  if (c.skin) { if (!S.skins.includes(c.skin)) S.skins.push(c.skin); equipSkin(c.skin); }
+  save();
+  $('#modal').classList.remove('on');
+  sfx.code();
+  celebrate({ icon: c.icon, label: 'СЕКРЕТНЫЙ КОД АКТИВИРОВАН', title: c.title, text: c.text, theme: c.theme });
+  checkAll(); updateCards();
+  setTimeout(() => say(c.say, 4000), 1500);
+}
+$('#codesBtn').onclick = () => { ac(); openCodes(); };
+$('#rebBtn').onclick = askRebirth;
+
+/* =========================================================
+   СЕКРЕТНАЯ КОНЦОВКА
+   ========================================================= */
+let finaleRunning = false, fwRunning = false;
+const finaleTimers = [];
+function fAt(ms, fn) { finaleTimers.push(setTimeout(fn, ms)); }
+function startFinale() {
+  if (finaleRunning) return;
+  finaleRunning = true; save();
+  const F = $('#finale');
+  F.className = 'on';
+  $('#fManul').innerHTML = buildManul('f');
+  applySkin($('#fManul svg'), 'legend');
+  const owned = ANIMALS.filter(a => ac_(a.id) > 0);
+  $('#fOrbit').innerHTML = owned.map((a, i) => {
+    const ang = i / owned.length * 360;
+    return `<div class="f-slot" style="--a:${ang}deg;--r:min(24vh,36vw)"><div class="f-rot"><div class="f-ani" style="--d:${i * 0.4}s">${ANI_SVG[a.id]}</div></div></div>`;
+  }).join('');
+  const T = $('#fText'); T.innerHTML = '';
+  const intro = $('#fIntro');
+  const introLine = (txt) => { intro.classList.remove('on'); setTimeout(() => { intro.textContent = txt; intro.classList.add('on'); }, 400); };
+  const line = (txt, big) => { const p = document.createElement('p'); if (big) p.className = 'big'; p.textContent = txt; T.appendChild(p); };
+  fAt(600, () => introLine('Степь затихла…'));
+  fAt(3400, () => introLine('Суслики перестали кричать. Голуби забыли, как курлыкать.'));
+  fAt(6600, () => introLine('Миллиард кликов. Пушистость достигла предела.'));
+  fAt(9400, () => {
+    intro.classList.remove('on');
+    const fl = $('#fFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    F.classList.add('p1'); sfx.boom(); startMusic();
+  });
+  fAt(11200, () => F.classList.add('p2'));
+  fAt(12600, () => { F.classList.add('p3'); startFireworks(); });
+  fAt(14000, () => line('Манул вознёсся. Теперь он — Легендарный Космический Манул, хранитель всех пушинок Вселенной.', true));
+  fAt(16500, () => line(owned.length ? `Рядом с ним — ${owned.map(a => a.name.toLowerCase()).join(', ')}. Верные звери степи, прошедшие весь путь.` : 'Даже без зверей. Только манул и ты. Легенда.'));
+  fAt(19000, () => line('Голуби слагают о тебе песни. Суслик кричит в твою честь. Капибара почти открыла глаза.'));
+  fAt(21500, () => line('Манул по-прежнему недоволен. Но теперь — в масштабах галактики.', true));
+  fAt(24000, () => F.classList.add('p5'));
+}
+function endFinale() {
+  const F = $('#finale');
+  F.classList.add('fadeout');
+  finaleTimers.forEach(clearTimeout); finaleTimers.length = 0;
+  setTimeout(() => {
+    F.className = ''; fwRunning = false; stopMusic(); finaleRunning = false;
+    const c = $('#fw'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    if (!S.finaleSeen) {
+      S.finaleSeen = true;
+      unlockSkin('legend'); equipSkin('legend'); unlockAch('lord');
+      toast('👑', 'Повелитель манулов', 'Весь доход ×3 навсегда!', 'ach', 'ОСОБАЯ НАГРАДА');
+    }
+    checkAll(); updateSky(); renderStoryList(); updateCards(); save();
+    say('Я легенда. Но всё ещё недоволен.', 4000);
+  }, 1200);
+}
+$('#fBtn').onclick = endFinale;
+
+/* Фейерверки на canvas */
+function startFireworks() {
+  const c = $('#fw'), x = c.getContext('2d');
+  const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+  resize(); addEventListener('resize', resize);
+  const parts = [];
+  fwRunning = true;
+  const burst = (px, py) => {
+    const hue = rand(0, 360), n = 70;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, sp = rand(1.5, 5.5);
+      parts.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(55, 95), max: 95, hue: hue + rand(-25, 25) });
+    }
+    if (S.sound && Math.random() < 0.6) tone(rand(70, 110), 0.4, 'sine', 0.1, 0, 30, 0.005, true);
+  };
+  const loop = () => {
+    if (!fwRunning) return;
+    if (Math.random() < 0.07) burst(rand(c.width * 0.08, c.width * 0.92), rand(c.height * 0.08, c.height * 0.5));
+    x.globalCompositeOperation = 'destination-out';
+    x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'lighter';
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vx *= 0.985; p.vy *= 0.985; p.life--;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      x.fillStyle = `hsla(${p.hue},100%,65%,${p.life / p.max})`;
+      x.beginPath(); x.arc(p.x, p.y, 2.4, 0, Math.PI * 2); x.fill();
+    }
+    requestAnimationFrame(loop);
+  };
+  burst(c.width / 2, c.height * 0.3);
+  loop();
+}
+
+/* =========================================================
+   ИГРОВОЙ ЦИКЛ
+   ========================================================= */
+let lastT = performance.now(), accUI = 0, acc1 = 0, acc5 = 0;
+function everySecond() {
+  checkAll(); checkChapters();
+  if (!S.finaleSeen && !finaleRunning && S.total >= FINALE_AT) startFinale();
+  if (Date.now() > nextYarn) { spawnYarn(); scheduleYarn(); }
+  renderBuffs();
+  if (Date.now() - lastInteract > 12000 && Math.random() < 0.08) { say(pick(IDLE_LINES)); lastInteract = Date.now() - 4000; }
+  if (combo < COMBO_FULL * 0.5) comboMaxNotified = false;
+  if (ac_('suslik') > 0 && Date.now() > suslikTimer) {
+    suslikTimer = Date.now() + rand(9000, 16000); suslikPop();
+    if (Math.random() < 0.3) sfx.scream();
+  }
+  if ($('#page-set').classList.contains('on')) renderStats();
+  pushProfile(false);
+}
+function tick() {
+  const now = performance.now();
+  const dt = Math.min((now - lastT) / 1000, 3600); lastT = now;
+  const c = cps(); if (c > 0) earn(c * dt);
+  S.played += dt;
+  if (now - lastClickT > 650 && combo > 0) combo = Math.max(0, combo - dt * 30);
+  updateHUD();
+  accUI += dt; if (accUI >= 0.25) { accUI = 0; updateCards(); }
+  acc1 += dt; if (acc1 >= 1) { acc1 = 0; everySecond(); }
+  acc5 += dt; if (acc5 >= 5) { acc5 = 0; save(); }
+  if (Math.random() < dt * 3) spawnAmbient();
+}
+
+/* ---------- Доход за время отсутствия ---------- */
+function offlineGains() {
+  const away = (Date.now() - S.lastSave) / 1000;
+  if (S.total <= 0 || away < 30) return;
+  const sec = Math.min(away, 12 * 3600), rate = 0.5 + 0.1 * ul('sleep');
+  const g = baseCps() * sec * rate;
+  if (g < 1) return;
+  earn(g);
+  modal('С возвращением! 🐾', `Тебя не было <b>${fmtTime(away)}</b>.<br>Пока тебя не было, звери накликали <b>${fmt(g)}</b> кликов.<br><small>(${Math.round(rate * 100)}% от обычного дохода${away > sec ? ', максимум 12 часов' : ''})</small>`, [{ text: 'Забрать клики!', cls: 'green', fn: () => { sfx.ach(); } }]);
+  if (!has('offline')) unlockAch('offline');
+}
+
+/* =========================================================
+   ОНЛАЙН: Firebase (ники, лидерборд, бои 1 на 1)
+   ========================================================= */
+// Публичные настройки проекта Firebase (это не секрет: доступ защищают правила базы данных).
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCJNTNTL-Dst02S-PFL3EOKIamL-jxIIR4',
+  authDomain: 'manul-clicker.firebaseapp.com',
+  databaseURL: 'https://manul-clicker-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'manul-clicker',
+  storageBucket: 'manul-clicker.firebasestorage.app',
+  messagingSenderId: '462329100813',
+  appId: '1:462329100813:web:df453ebb93f884cea5f344',
+};
+
+const NET = { ready: false, failed: '', uid: null, db: null, offset: 0, lastPush: 0 };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const serverNow = () => Date.now() + NET.offset;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+async function initOnline() {
+  if (!FIREBASE_CONFIG) { NET.failed = 'config'; updateOnlineUI(); return; }
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(base + 'firebase-app-compat.js');
+    await loadScript(base + 'firebase-auth-compat.js');
+    await loadScript(base + 'firebase-database-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const cred = await firebase.auth().signInAnonymously();
+    NET.uid = cred.user.uid;
+    NET.db = firebase.database();
+    // Если в другой вкладке сменился анонимный аккаунт — держим uid в актуальном состоянии
+    firebase.auth().onAuthStateChanged(u => { if (u && u.uid !== NET.uid && !B) { NET.uid = u.uid; pushProfile(true); } });
+    NET.db.ref('.info/serverTimeOffset').on('value', s => { NET.offset = s.val() || 0; });
+    NET.ready = true;
+    updateOnlineUI();
+    if (S.ownerKey) await claimOwner(S.ownerKey);
+    if (!S.nick) setTimeout(() => { if (!$('#modal').classList.contains('on')) askNick(true); }, 2500);
+    else pushProfile(true);
+  } catch (e) {
+    console.warn('Онлайн недоступен', e);
+    NET.failed = 'net'; updateOnlineUI();
+  }
+}
+function onlineProblem() {
+  return NET.failed === 'config' ? 'Онлайн-режим ещё не настроен владельцем игры.'
+    : NET.failed === 'net' ? 'Нет связи с сервером. Проверь интернет и обнови страницу.'
+    : 'Подключаемся к серверу…';
+}
+function updateOnlineUI() {
+  setText($('#meNick'), S.nick || '— не задан —');
+  if ($('#page-lead').classList.contains('on')) loadLeaderboard();
+}
+function pushProfile(force) {
+  if (!NET.ready || !S.nick) return;
+  const now = Date.now();
+  if (!force && now - NET.lastPush < 30000) return;
+  NET.lastPush = now;
+  NET.db.ref('players/' + NET.uid).set({
+    nick: S.nick, total: Math.floor(S.total), rebirths: S.rebirths, wins: S.wins, losses: S.losses, skin: S.skin, updated: now,
+    elo: Math.round(S.elo), ach: S.ach.length, title: NET.owner ? 'OWNER' : '',
+  }).catch(e => console.warn('Профиль не сохранён', e));
+}
+/* Титул OWNER: сервер выдаёт его только тому, кто ввёл настоящий код владельца */
+function claimOwner(key) {
+  if (!NET.ready || !key) return Promise.resolve(false);
+  return NET.db.ref('owners/' + NET.uid).set(key)
+    .then(() => { NET.owner = true; $('#ownerBadge').hidden = false; pushProfile(true); return true; })
+    .catch(e => { console.warn('Титул OWNER не подтверждён', e); return false; });
+}
+
+/* ---------- Ник ---------- */
+function askNick(first) {
+  modal(first ? 'Как тебя зовут?' : 'Сменить ник', `<div class="codes-ico">🐾</div>
+    <p class="codes-sub">Ник будет виден в списке лидеров и в боях.<br>От 2 до 16 символов: буквы, цифры, пробел, _ - .</p>
+    <input id="nickInput" class="code-input nick" maxlength="16" placeholder="Твой ник" autocomplete="off" spellcheck="false" value="${esc(S.nick || '')}">
+    <div class="code-msg" id="nickMsg"></div>
+    <button class="btn gold code-go" id="nickGo">Сохранить</button>`, [{ text: first ? 'Позже' : 'Отмена', cls: 'gray' }], 'codes');
+  const inp = $('#nickInput');
+  setTimeout(() => inp.focus(), 60);
+  const go = () => {
+    const v = inp.value.trim().replace(/\s+/g, ' ');
+    if (!/^[\p{L}\p{N} _\-.]{2,16}$/u.test(v)) {
+      const m = $('#nickMsg'); m.className = 'code-msg err'; m.textContent = 'Ник: 2–16 символов, только буквы, цифры, пробел, _ - .';
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); sfx.nope(); return;
+    }
+    S.nick = v; save();
+    $('#modal').classList.remove('on');
+    sfx.ach(); toast('🐾', 'Привет, ' + v + '!', 'Теперь ты в списке лидеров степи');
+    updateOnlineUI(); pushProfile(true);
+  };
+  $('#nickGo').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+$('#nickBtn').onclick = () => askNick(false);
+
+/* ---------- Лидерборд ---------- */
+let lbKey = 'elo', lbTimer = null;
+const LB_NAMES = { elo: 'рейтинга ЭЛО', total: 'кликов за всё время', rebirths: 'перерождений', wins: 'побед в боях' };
+function loadLeaderboard() {
+  const st = $('#lbStatus'), list = $('#lbList');
+  setText($('#meNick'), S.nick || '— не задан —');
+  if (!NET.ready) { st.hidden = false; st.textContent = '🌐 ' + onlineProblem(); list.innerHTML = ''; return; }
+  st.hidden = true;
+  if (!list.innerHTML) list.innerHTML = '<div class="info-box">Загружаем лидеров…</div>';
+  pushProfile(false);
+  const key = lbKey;
+  NET.db.ref('players').orderByChild(key).limitToLast(30).once('value').then(snap => {
+    if (key !== lbKey) return;
+    const rows = [];
+    snap.forEach(c => { const v = c.val(); if (v && v.nick && (v[key] || 0) > 0) rows.push({ uid: c.key, ...v }); });
+    rows.sort((a, b) => (b[key] || 0) - (a[key] || 0));
+    if (!rows.length) { list.innerHTML = `<div class="info-box">Пока пусто. Стань первым по количеству ${LB_NAMES[key]}! 🐾</div>`; return; }
+    const medals = ['🥇', '🥈', '🥉'];
+    list.innerHTML = rows.map((r, i) => {
+      const me = r.uid === NET.uid;
+      const L = leagueOf(r.elo || 1000);
+      const extra = key === 'elo' ? `${L.name} • побед ${r.wins || 0} / поражений ${r.losses || 0}` : key === 'wins' ? `побед ${r.wins || 0} • поражений ${r.losses || 0}` : key === 'rebirths' ? `всего кликов: ${fmt(r.total || 0)}` : `${L.icon} ${r.elo || 1000} ЭЛО • перерождений: ${r.rebirths || 0}`;
+      const val = key === 'elo' ? `${L.icon} ${Math.round(r.elo)}` : fmt(r[key] || 0);
+      return `<div class="lb-row${me ? ' me' : ''}${i === 0 ? ' top1' : ''}" data-uid="${esc(r.uid)}"><div class="lb-pos${i < 3 ? ' medal' : ''}">${i < 3 ? medals[i] : '#' + (i + 1)}</div>
+        <div class="lb-nick">${esc(r.nick)}${titleBadge(r.title)}${me ? ' (ты)' : ''}<small>${extra}</small></div><div class="lb-val">${val}</div></div>`;
+    }).join('');
+  }).catch(e => { console.warn(e); st.hidden = false; st.textContent = '🌐 Не удалось загрузить лидеров. Попробуй ещё раз.'; });
+}
+$$('.lb-tabs button').forEach(b => b.onclick = () => {
+  lbKey = b.dataset.lb;
+  $$('.lb-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#lbList').innerHTML = '';
+  loadLeaderboard();
+});
+$('#lbRefresh').onclick = () => { pushProfile(true); loadLeaderboard(); };
+$('#lbList').addEventListener('click', e => { const row = e.target.closest('.lb-row'); if (row && row.dataset.uid) openProfile(row.dataset.uid); });
+$('#myProfileBtn').onclick = () => {
+  if (!NET.ready) { toast('🌐', 'Онлайн недоступен', onlineProblem()); return; }
+  if (!S.nick) { askNick(true); return; }
+  pushProfile(true); setTimeout(() => openProfile(NET.uid), 400);
+};
+
+/* ---------- Профиль игрока и лайки ---------- */
+async function openProfile(uid) {
+  if (!NET.ready) return;
+  modal('Профиль игрока', '<div class="info-box">Загружаем профиль…</div>', [{ text: 'Закрыть', cls: 'gray' }], 'profile');
+  try {
+    const [ps, ls] = await Promise.all([NET.db.ref('players/' + uid).once('value'), NET.db.ref('likes/' + uid).once('value')]);
+    const p = ps.val();
+    const body = $('#modal .m-body');
+    if (!p) { body.innerHTML = '<div class="info-box">Профиль не найден 😿</div>'; return; }
+    const likes = ls.numChildren(), liked = ls.hasChild(NET.uid), me = uid === NET.uid;
+    const L = leagueOf(p.elo || 1000), games = (p.wins || 0) + (p.losses || 0), wr = games ? Math.round((p.wins || 0) / games * 100) : 0;
+    const skin = SKINS.some(s => s.id === p.skin) ? p.skin : 'default';
+    const stat = (a, b) => `<div class="stat"><small>${a}</small><b>${b}</b></div>`;
+    body.innerHTML = `
+      <div class="pf-head"><div class="pf-skin" id="pfSkin"></div>
+        <div><div class="pf-nick">${esc(p.nick)}${titleBadge(p.title)}</div>
+        <div class="pf-league">${L.icon} ${L.name}<br>${Math.round(p.elo || 1000)} ЭЛО</div></div></div>
+      <div class="stats">
+        ${stat('Всего кликов', fmt(p.total || 0))}${stat('Перерождений', fmt(p.rebirths || 0))}
+        ${stat('Побед', fmt(p.wins || 0))}${stat('Поражений', fmt(p.losses || 0))}
+        ${stat('Процент побед', games ? wr + '%' : '—')}${stat('Достижений', fmt(p.ach || 0))}
+      </div>
+      <div class="like-row">${me
+        ? `<span class="like-note">❤️ У тебя <b>${likes}</b> ${plural(likes, 'лайк', 'лайка', 'лайков')}</span>`
+        : `<button class="btn like${liked ? ' on' : ''}" id="pfLike">${liked ? '❤️' : '🤍'} ${likes}</button><span class="like-note">${liked ? 'Тебе нравится этот манульщик' : 'Поставь лайк!'}</span>`}</div>`;
+    $('#pfSkin').innerHTML = buildManul('pf');
+    applySkin($('#pfSkin svg'), skin);
+    const btn = $('#pfLike');
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const r = NET.db.ref(`likes/${uid}/${NET.uid}`);
+        if (liked) await r.remove(); else { await r.set(true); sfx.ach(); spawnChars(innerWidth / 2, innerHeight / 2, [['❤️', '#ff2e6e'], ['💖', '#ff5fa2']], 10); }
+      } catch (e) { console.warn(e); toast('😿', 'Не получилось', 'Попробуй ещё раз'); }
+      openProfile(uid);
+    };
+  } catch (e) {
+    console.warn(e);
+    $('#modal .m-body').innerHTML = '<div class="info-box">Не удалось загрузить профиль. Попробуй ещё раз.</div>';
+  }
+}
+setInterval(() => { if ($('#page-lead').classList.contains('on')) loadLeaderboard(); }, 30000);
+
+/* ---------- Бой 1 на 1: комнаты, поиск соперника, боты, ЭЛО ---------- */
+// MM_STALE чуть больше, чем 25 с в правилах сервера: только тогда чужую старую заявку можно перезаписать
+const BATTLE_MS = 30000, COUNT_MS = 4000, SEARCH_MS = 15000, MM_STALE = 26000;
+let B = null, SEARCH = null;
+const BOT_NAMES = ['Бот-Суслик', 'Капибара 3000', 'Робо-Голубь', 'Енот.exe', 'Лис-Терминатор', 'Сова-Процессор', 'Шиншилла Турбо', 'МанулБот', 'Кибер-Ёж', 'Пушок 2.0'];
+function showBt(name) { ['lobby', 'search', 'wait', 'arena', 'result'].forEach(k => { $('#bt-' + k).hidden = k !== name; }); }
+function eloLabel(elo) { const L = leagueOf(elo); return `${L.icon} ${Math.round(elo)} ЭЛО`; }
+function setEloLabels() {
+  setText($('#btMeElo'), eloLabel(S.elo));
+  setText($('#btOppElo'), B && B.oppElo ? eloLabel(B.oppElo) : '');
+}
+function openBattle() {
+  ac();
+  $('#btManul').innerHTML = buildManul('b');
+  applySkin($('#btManul svg'), S.skin);
+  $('#btMsg').textContent = ''; $('#btCode').value = '';
+  const L = leagueOf(S.elo);
+  $('#btMyRank').innerHTML = `Твой рейтинг: <b>${L.icon} ${L.name}</b> • <b>${Math.round(S.elo)}</b> ЭЛО`;
+  setText($('#btOnlineNote'), NET.ready ? '' : '🌐 ' + onlineProblem() + ' Пока можно сразиться с ботом.');
+  showBt('lobby');
+  $('#battle').classList.add('on');
+}
+function needOnline() {
+  if (!NET.ready) { $('#btMsg').textContent = onlineProblem(); sfx.nope(); return false; }
+  if (!S.nick) { $('#battle').classList.remove('on'); askNick(true); return false; }
+  return true;
+}
+
+/* --- Комнаты --- */
+async function makeRoom() {
+  for (let i = 0; i < 6; i++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const ref = NET.db.ref('rooms/' + code);
+    const res = await ref.transaction(cur => cur ? undefined : { host: NET.uid, hostNick: S.nick, hostElo: Math.round(S.elo), state: 'waiting', created: Date.now() });
+    if (res.committed) { ref.onDisconnect().remove(); return { code, ref }; }
+  }
+  return null;
+}
+async function createRoom() {
+  if (!needOnline()) return;
+  const btn = $('#btCreate'); btn.disabled = true;
+  $('#btMsg').textContent = '';
+  try {
+    const r = await makeRoom();
+    if (r) startRoom(r.code, r.ref, 'host', false);
+    else $('#btMsg').textContent = 'Не удалось создать комнату. Попробуй ещё раз.';
+  } catch (e) { console.warn(e); $('#btMsg').textContent = 'Ошибка связи. Попробуй ещё раз.'; }
+  finally { btn.disabled = false; }
+}
+async function joinByCode(code) {
+  const msg = $('#btMsg');
+  const ref = NET.db.ref('rooms/' + code);
+  const v = (await ref.once('value')).val();
+  if (!v) { msg.textContent = 'Комната не найдена. Проверь код.'; return false; }
+  if (v.host === NET.uid) { msg.textContent = 'Это твоя же комната 🙂 Дай код другу.'; return false; }
+  if (v.guest && v.guest !== NET.uid) { msg.textContent = 'В этой комнате уже идёт бой.'; return false; }
+  const res = await ref.transaction(cur => {
+    if (!cur) return cur;
+    if (cur.guest && cur.guest !== NET.uid) return;
+    cur.guest = NET.uid; cur.guestNick = S.nick; cur.guestElo = Math.round(S.elo);
+    return cur;
+  });
+  const after = res.snapshot.val();
+  if (!res.committed || !after || after.guest !== NET.uid) { msg.textContent = 'Не получилось войти. Попробуй ещё раз.'; return false; }
+  ref.child('guest').onDisconnect().remove();
+  startRoom(code, ref, 'guest', false);
+  return true;
+}
+async function joinRoom() {
+  if (!needOnline()) return;
+  const code = $('#btCode').value.replace(/\D/g, ''), msg = $('#btMsg');
+  msg.textContent = '';
+  if (code.length !== 4) { msg.textContent = 'Введи 4 цифры кода комнаты.'; sfx.nope(); return; }
+  try { if (!(await joinByCode(code))) sfx.nope(); }
+  catch (e) { console.warn(e); msg.textContent = 'Ошибка связи. Попробуй ещё раз.'; }
+}
+function startRoom(code, ref, role, matchmaking) {
+  B = { code, ref, role, my: 0, opp: 0, start: 0, finished: false, recorded: false, oppUid: null, oppNick: 'Соперник', oppElo: 0, dirty: false, lastCount: -1, dead: false, mm: matchmaking };
+  setText($('#btRoomCode'), code);
+  setText($('#btMeNick'), S.nick);
+  setEloLabels();
+  if (!matchmaking) showBt(role === 'host' ? 'wait' : 'arena');
+  if (role === 'guest') { setText($('#btHint'), 'Ждём начала боя…'); setText($('#btCount'), ''); }
+  ref.on('value', onRoom);
+  B.timer = setInterval(battleTick, 100);
+}
+function onRoom(snap) {
+  if (!B || B.dead || B.bot) return;
+  const v = snap.val();
+  if (!v) { battleBroken('Соперник покинул бой 😿'); return; }
+  const oppUid = B.role === 'host' ? v.guest : v.host;
+  if (B.role === 'host' && !v.guest && B.oppUid) { battleBroken('Соперник покинул бой 😿'); return; }
+  if (oppUid) {
+    B.oppUid = oppUid;
+    B.oppNick = (B.role === 'host' ? v.guestNick : v.hostNick) || 'Соперник';
+    B.oppElo = (B.role === 'host' ? v.guestElo : v.hostElo) || 1000;
+    if (SEARCH) { clearTimeout(SEARCH.timer); SEARCH = null; }
+  }
+  setText($('#btOppNick'), B.oppNick); setEloLabels();
+  if (B.role === 'host' && v.state === 'waiting' && v.guest) { beginRound(v.guest); return; }
+  if (v.state === 'countdown' && v.start && v.start !== B.start) {
+    B.start = v.start; B.my = 0; B.opp = 0; B.finished = false; B.recorded = false; B.dirty = false; B.lastCount = -1;
+    showBt('arena');
+  }
+  if (v.scores && B.oppUid) B.opp = v.scores[B.oppUid] || 0;
+}
+function beginRound(guestUid) {
+  if (!B || B.role !== 'host' || B.beginning || B.bot) return;
+  B.beginning = true;   // защита от повторных отправок, пока сервер не ответил
+  B.ref.update({ state: 'countdown', start: serverNow() + COUNT_MS, scores: { [NET.uid]: 0, [guestUid]: 0 } })
+    .then(() => { if (B) B.beginning = false; })
+    .catch(e => { console.warn('Не удалось начать бой', e); if (B) battleBroken('Сервер не дал начать бой. Обнови страницу и попробуй снова.'); });
+}
+
+/* --- Поиск соперника (если никого нет — бот) --- */
+async function findMatch() {
+  if (!needOnline()) return;
+  showBt('search');
+  setText($('#btSearchText'), `Если за ${SEARCH_MS / 1000} секунд никто не найдётся — сразишься с ботом твоего уровня.`);
+  SEARCH = { cancelled: false };
+  const mySearch = SEARCH;
+  const mm = NET.db.ref('mm');
+  const fresh = c => c && c.uid && c.uid !== NET.uid && serverNow() - (c.t || 0) < MM_STALE;
+  try {
+    // 1) Кто-то уже ждёт? Забираем его комнату.
+    if (fresh((await mm.once('value')).val())) {
+      let claimed = null;
+      // Если локально данных ещё нет (c === null), возвращаем null: сервер сам перезапустит транзакцию с настоящими данными
+      const res = await mm.transaction(c => { claimed = null; if (c === null) return null; if (fresh(c)) { claimed = c; return null; } return; });
+      if (mySearch.cancelled) return;
+      if (res.committed && claimed && await joinByCode(claimed.code)) { SEARCH = null; return; }
+    }
+    if (mySearch.cancelled) return;
+    // 2) Никого нет — создаём комнату и встаём в очередь.
+    const room = await makeRoom();
+    if (!room) throw new Error('room');
+    if (mySearch.cancelled) { room.ref.onDisconnect().cancel(); room.ref.remove(); return; }
+    const res2 = await mm.transaction(c => (!c || c.uid === NET.uid || !fresh(c)) ? { uid: NET.uid, nick: S.nick, code: room.code, t: firebase.database.ServerValue.TIMESTAMP } : undefined);
+    startRoom(room.code, room.ref, 'host', true);
+    if (!res2.committed) setText($('#btSearchText'), 'Очередь занята, пробуем ещё…');
+    mySearch.timer = setTimeout(() => searchTimeout(mySearch), SEARCH_MS);
+  } catch (e) {
+    console.warn('Поиск не удался', e);
+    if (!mySearch.cancelled) { SEARCH = null; startBotBattle(); }
+  }
+}
+async function dequeue() {
+  if (!NET.ready) return;
+  try {
+    const mm = NET.db.ref('mm'), v = (await mm.once('value')).val();
+    if (v && v.uid === NET.uid) await mm.remove();   // убираем из очереди только свою заявку
+  } catch (e) { console.warn(e); }
+}
+function closeRoomQuietly() {
+  if (!B || B.bot) return;
+  clearInterval(B.timer);
+  B.ref.off('value', onRoom);
+  if (B.role === 'host') { B.ref.onDisconnect().cancel(); B.ref.remove().catch(() => {}); }
+  else { B.ref.child('guest').onDisconnect().cancel(); B.ref.child('guest').remove().catch(() => {}); }
+  B = null;
+}
+function searchTimeout(s) {
+  if (SEARCH !== s || s.cancelled) return;
+  if (B && B.oppUid) return;            // соперник успел найтись
+  SEARCH = null;
+  dequeue(); closeRoomQuietly();
+  startBotBattle();
+}
+function cancelSearch() {
+  if (!SEARCH) return;
+  SEARCH.cancelled = true; clearTimeout(SEARCH.timer); SEARCH = null;
+  dequeue();
+  if (B && B.mm && !B.oppUid) closeRoomQuietly();
+}
+
+/* --- Бот --- */
+function startBotBattle() {
+  const elo = Math.max(600, Math.round(S.elo + rand(-60, 60)));
+  const rate = Math.max(3, Math.min(16, 3.5 + (elo - 800) / 110)); // кликов в секунду
+  B = { bot: true, role: 'host', my: 0, opp: 0, oppF: 0, start: serverNow() + COUNT_MS, finished: false, recorded: false,
+    oppNick: '🤖 ' + pick(BOT_NAMES), oppElo: elo, botRate: rate, lastCount: -1, dead: false, lastT: 0 };
+  setText($('#btMeNick'), S.nick || 'Ты'); setText($('#btOppNick'), B.oppNick); setEloLabels();
+  setText($('#btCount'), '');
+  showBt('arena');
+  B.timer = setInterval(battleTick, 100);
+}
+
+/* --- Ход боя --- */
+function battleTick() {
+  if (!B || B.dead) return;
+  if (!B.start) { renderArena('wait'); return; }
+  const t = serverNow(), end = B.start + BATTLE_MS;
+  const phase = t < B.start ? 'count' : t < end ? 'play' : 'end';
+  B.phase = phase;
+  if (phase === 'count') {
+    const n = Math.ceil((B.start - t) / 1000);
+    if (n !== B.lastCount) {
+      B.lastCount = n;
+      const c = $('#btCount'); c.textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+      tone(n === 1 ? 660 : 440, 0.15, 'square', 0.06);
+    }
+  } else if (B.lastCount !== 0) {
+    B.lastCount = 0;
+    const c = $('#btCount');
+    if (phase === 'play') { c.textContent = 'ЖМИ!'; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); tone(880, 0.3, 'square', 0.07); setTimeout(() => { if (B && B.phase === 'play') c.textContent = ''; }, 600); }
+  }
+  if (B.bot && phase === 'play') {
+    const now = performance.now();
+    if (B.lastT) B.oppF += B.botRate * Math.min(1, (now - B.lastT) / 1000) * rand(0.6, 1.4);
+    B.lastT = now; B.opp = Math.floor(B.oppF);
+  }
+  if (!B.bot && B.dirty && !B.sending) {
+    B.dirty = false; B.sending = true;
+    B.ref.child('scores/' + NET.uid).set(B.my).catch(() => {}).finally(() => { if (B) B.sending = false; });
+  }
+  if (phase === 'end' && !B.finished) {
+    B.finished = true;
+    $('#btCount').textContent = 'СТОП!';
+    if (!B.bot) B.ref.child('scores/' + NET.uid).set(B.my).catch(() => {});
+    setTimeout(finishBattle, B.bot ? 900 : 1600);
+  }
+  renderArena(phase, Math.max(0, end - t));
+}
+function renderArena(phase, left = BATTLE_MS) {
+  setText($('#btMeScore'), String(B.my));
+  setText($('#btOppScore'), String(B.opp));
+  setText($('#btTimer'), (left / 1000).toFixed(1).replace('.', ','));
+  $('#btTug').style.width = ((B.my + 1) / (B.my + B.opp + 2) * 100) + '%';
+  const hint = phase === 'wait' ? 'Ждём начала боя…' : phase === 'count' ? 'Приготовься… кликай по манулу на «ЖМИ!»' : phase === 'play' ? (B.my > B.opp ? '🔥 Ты впереди! Не сбавляй!' : B.my < B.opp ? '😾 Догоняй! Быстрее!' : '⚖️ Ничья! Жми!') : 'Подсчитываем…';
+  setText($('#btHint'), hint);
+}
+$('#btManul').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!B || B.phase !== 'play') return;
+  B.my++; B.dirty = true;
+  const m = $('#btManul'); m.classList.remove('squish'); void m.offsetWidth; m.classList.add('squish');
+  spawnNum(e.clientX, e.clientY, '+1');
+  const sk = SKINS.find(s => s.id === S.skin);
+  if (sk && sk.clickFx) spawnChars(e.clientX, e.clientY, sk.clickFx, 1);
+  sfx.click();
+  setText($('#btMeScore'), String(B.my));
+});
+$('#btManul').addEventListener('contextmenu', e => e.preventDefault());
+
+/* --- Итог боя и ЭЛО --- */
+function finishBattle() {
+  if (!B || B.dead) return;
+  const my = B.my, opp = B.opp, res = my > opp ? 'win' : my < opp ? 'lose' : 'draw';
+  if (!B.recorded) {
+    B.recorded = true;
+    if (res === 'win') S.wins++; else if (res === 'lose') S.losses++;
+    S.battles++;
+    // Рейтинг ЭЛО: с ботами меняется вдвое медленнее
+    const score = res === 'win' ? 1 : res === 'lose' ? 0 : 0.5;
+    const K = B.bot ? 16 : 32;
+    const expected = 1 / (1 + Math.pow(10, ((B.oppElo || 1000) - S.elo) / 400));
+    const before = S.elo, oldL = leagueOf(before);
+    S.elo = Math.max(100, Math.round(S.elo + K * (score - expected)));
+    S.eloPeak = Math.max(S.eloPeak, S.elo);
+    B.eloDelta = S.elo - before;
+    const newL = leagueOf(S.elo);
+    if (newL.min > oldL.min) setTimeout(() => celebrate({ icon: newL.icon, label: 'НОВАЯ ЛИГА', title: newL.name, text: `Рейтинг: ${S.elo} ЭЛО. ${newL.text}`, theme: 'rk3' }), 1200);
+    checkAll(); save(); pushProfile(true);
+  }
+  if (!B.bot && B.role === 'host') B.ref.update({ state: 'done' }).catch(() => {});
+  const L = leagueOf(S.elo), d = B.eloDelta || 0;
+  $('#btResIco').textContent = res === 'win' ? '🏆' : res === 'lose' ? '😿' : '🤝';
+  setText($('#btResTitle'), res === 'win' ? 'ПОБЕДА!' : res === 'lose' ? 'Поражение' : 'Ничья!');
+  $('#btResText').innerHTML = `${esc(S.nick || 'Ты')}: <b>${my}</b> • ${esc(B.oppNick)}: <b>${opp}</b><br>` +
+    (res === 'win' ? 'Манул гордится тобой. Немного. Молча.' : res === 'lose' ? 'Манул недоволен. Но он всегда недоволен. Реванш?' : 'Пальцы равны. Судьба не решила.') +
+    `<div class="bt-elo ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d} ЭЛО</div>` +
+    `<small>${L.icon} ${L.name} • ${S.elo} ЭЛО • побед ${S.wins} / поражений ${S.losses}</small>`;
+  const btns = $('#btResBtns'); btns.innerHTML = '';
+  const addBtn = (text, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = text; b.onclick = fn; btns.appendChild(b); };
+  if (B.bot) {
+    addBtn('🤖 Ещё бой', 'gold', () => { clearInterval(B.timer); B = null; startBotBattle(); });
+    if (NET.ready) addBtn('🔎 Искать человека', 'purple', () => { clearInterval(B.timer); B = null; findMatch(); });
+  } else if (B.role === 'host') {
+    addBtn('🔁 Реванш', 'gold', () => { if (B && B.oppUid) beginRound(B.oppUid); });
+  } else {
+    const p = document.createElement('div'); p.className = 'bt-sub'; p.style.width = '100%'; p.textContent = 'Хозяин комнаты может начать реванш.'; btns.appendChild(p);
+  }
+  addBtn('Выйти', 'gray', leaveBattle);
+  showBt('result');
+  if (res === 'win') { sfx.fanfare(); spawnBits(innerWidth / 2, innerHeight / 2, 30, '#ffd24a'); }
+  else if (res === 'lose') tone(300, 0.6, 'triangle', 0.1, 0, 150);
+}
+function battleBroken(text) {
+  if (!B) return;
+  B.dead = true; clearInterval(B.timer);
+  $('#btResIco').textContent = '🚪';
+  setText($('#btResTitle'), 'Бой прерван');
+  setText($('#btResText'), text);
+  const btns = $('#btResBtns'); btns.innerHTML = '';
+  const x = document.createElement('button'); x.className = 'btn gray'; x.textContent = 'Выйти'; x.onclick = leaveBattle; btns.appendChild(x);
+  showBt('result');
+}
+function leaveBattle() {
+  cancelSearch();
+  if (B) {
+    if (B.bot) { clearInterval(B.timer); B = null; }
+    else closeRoomQuietly();
+  }
+  $('#battle').classList.remove('on');
+}
+$('#battleBtn').onclick = openBattle;
+$('#btFind').onclick = findMatch;
+$('#btBot').onclick = () => { ac(); startBotBattle(); };
+$('#btCreate').onclick = createRoom;
+$('#btJoin').onclick = joinRoom;
+$('#btCancelSearch').onclick = () => { cancelSearch(); showBt('lobby'); };
+$('#btCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+$('#btClose').onclick = leaveBattle;
+
+/* ---------- Старт ---------- */
+buildPanel();
+equipSkin(S.skins.includes(S.skin) ? S.skin : 'default');
+renderStage(); updateSky(); updateSoundUI(); updateRankUI();
+offlineGains();
+checkAll(); updateCards(); updateHUD(); nextNews();
+setTimeout(() => say(S.total > 0 ? pick(['О. Снова ты здесь. Ладно.', 'Снова ты. Кликай уже.', 'Я скучал. Шутка.']) : 'Ну давай, тыкни меня. Если осмелишься.', 3500), 800);
+setInterval(tick, 100);
+initOnline();
+addEventListener('beforeunload', () => { save(); if (B || SEARCH) leaveBattle(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+</script>
+</body>
+</html>
